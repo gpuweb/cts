@@ -638,11 +638,14 @@ g.test('fragment_depth_qualifiers')
 const kExtraFragmentInputs = [
   'none',
   'sample_index',
+  'unused_sample_index',
   'sample_interpolation',
+  'unused_sample_interpolation',
   'centroid_interpolation',
 ] as const;
 type ExtraFragmentInput = (typeof kExtraFragmentInputs)[number];
 
+/** Skips the test case if `extraInput` is not supported in the current mode. */
 function skipIfExtraFragmentInputNotSupported(
   t: GPUTestSubcaseBatchState,
   extraInput: ExtraFragmentInput
@@ -651,9 +654,11 @@ function skipIfExtraFragmentInputNotSupported(
     case 'none':
       break;
     case 'sample_index':
+    case 'unused_sample_index':
       t.skipIf(t.isCompatibility, 'sample_index is not supported in compatibility mode');
       break;
     case 'sample_interpolation':
+    case 'unused_sample_interpolation':
       t.skipIfInterpolationTypeOrSamplingNotSupported({
         type: 'perspective',
         sampling: 'sample',
@@ -668,6 +673,7 @@ function skipIfExtraFragmentInputNotSupported(
   }
 }
 
+/** Returns WGSL snippets for declaring and optionally referencing `extraInput`. */
 function getExtraFragmentInputWGSL(extraInput: ExtraFragmentInput): {
   vertexDecl: string;
   vertexReturnType: string;
@@ -685,14 +691,17 @@ function getExtraFragmentInputWGSL(extraInput: ExtraFragmentInput): {
         extraDepthOffsetExpr: '0.0',
       };
     case 'sample_index':
+    case 'unused_sample_index':
       return {
         vertexDecl: '',
         vertexReturnType: '@builtin(position) vec4f',
         vertexReturnExpr: posExpr => posExpr,
         fragmentParam: ', @builtin(sample_index) sampleIndex: u32',
-        extraDepthOffsetExpr: 'select(0.0, 0.25, sampleIndex >= 4u)',
+        extraDepthOffsetExpr:
+          extraInput === 'sample_index' ? 'select(0.0, 0.25, sampleIndex >= 4u)' : '0.0',
       };
     case 'sample_interpolation':
+    case 'unused_sample_interpolation':
       return {
         vertexDecl: `
           struct VertexOut {
@@ -703,7 +712,7 @@ function getExtraFragmentInputWGSL(extraInput: ExtraFragmentInput): {
         vertexReturnType: 'VertexOut',
         vertexReturnExpr: posExpr => `VertexOut(${posExpr}, 0.0)`,
         fragmentParam: ', @location(0) @interpolate(perspective, sample) v: f32',
-        extraDepthOffsetExpr: 'v',
+        extraDepthOffsetExpr: extraInput === 'sample_interpolation' ? 'v' : '0.0',
       };
     case 'centroid_interpolation':
       return {
@@ -721,6 +730,7 @@ function getExtraFragmentInputWGSL(extraInput: ExtraFragmentInput): {
   }
 }
 
+/** Creates a render pipeline that draws green where stored depth equals `expectedDepth`. */
 function createDepthEqualCheckPipeline(
   t: DepthTest,
   depthFormat: GPUTextureFormat,
@@ -759,8 +769,8 @@ g.test('fragment_depth_qualifiers_with_position')
   .desc(
     `
     Tests @builtin(frag_depth, less) and @builtin(frag_depth, greater) when the fragment shader
-    also consumes @builtin(position), with both pixel-frequency and sample-frequency inputs and
-    with both single-sampled and multisampled attachments.
+    also consumes @builtin(position), with pixel-frequency inputs as well as both used and unused
+    sample-frequency inputs, and with both single-sampled and multisampled attachments.
 
     On D3D, outputting SV_DepthGreaterEqual or SV_DepthLessEqual with default center-interpolated
     SV_Position at pixel frequency violates DXC rule Sm.PSConsistentInterp unless the conservative
