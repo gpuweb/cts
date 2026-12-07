@@ -5,7 +5,8 @@ Validation negative tests for bitcast builtins.
 `;import { makeTestGroup } from '../../../../../../common/framework/test_group.js';
 import { keysOf } from '../../../../../../common/util/data_tables.js';
 import { assert } from '../../../../../../common/util/util.js';
-import { kBit } from '../../../../../util/constants.js';
+import { kBit, kValue } from '../../../../../util/constants.js';
+import { abstractInt } from '../../../../../util/conversion.js';
 import { linearRange } from '../../../../../util/math.js';
 import { ShaderValidationTest } from '../../../shader_validation_test.js';
 
@@ -157,6 +158,50 @@ fn((t) => {
     enable f16;
     const f = bitcast<${destType}>(${srcType}(${components}));`;
   t.expectCompileResult(!t.params.useBadValue, code);
+});
+
+const kAbstractIntToU32Values = [
+kValue.i64.negative.min,
+BigInt(kValue.i32.negative.min) - 1n,
+BigInt(kValue.i32.negative.min),
+-1n,
+0n,
+1n,
+BigInt(kValue.i32.positive.max),
+BigInt(kValue.i32.positive.max) + 1n,
+BigInt(kValue.u32.max),
+BigInt(kValue.u32.max) + 1n,
+kValue.i64.positive.max];
+
+
+g.test('ai_to_u32').
+specURL('https://www.w3.org/TR/WGSL/#bitcast-builtin').
+desc(
+  `
+bitcast<u32>(e : AbstractInt) and bitcast<vecN<u32>>(e : vecN<AbstractInt>) are
+the identity operation if e can be represented as u32, otherwise a shader-creation error.
+`
+).
+params((u) =>
+u.
+combine('vectorize', keysOf(kVectorCases)).
+beginSubcases().
+combine('value', kAbstractIntToU32Values)
+).
+fn((t) => {
+  const { width, badIndex } = kVectorCases[t.params.vectorize];
+  const value = t.params.value;
+  const valWgsl = abstractInt(value).wgsl();
+  const destType = width === 1 ? 'u32' : `vec${width}<u32>`;
+  const arg =
+  width === 1 ?
+  valWgsl :
+  `vec${width}(${[...Array(width).keys()].
+  map((i) => i === badIndex ? valWgsl : '0').
+  join(', ')})`;
+  const code = `const u = bitcast<${destType}>(${arg});`;
+  const valid = value >= BigInt(kValue.u32.min) && value <= BigInt(kValue.u32.max);
+  t.expectCompileResult(valid, code);
 });
 
 const f32_matrix_types = [2, 3, 4].

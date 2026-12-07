@@ -4,7 +4,9 @@
 Validation tests for constructor built-in functions.
 `;import { makeTestGroup } from '../../../../../../common/framework/test_group.js';
 import { keysOf } from '../../../../../../common/util/data_tables.js';
+import { kValue } from '../../../../../util/constants.js';
 import {
+  abstractInt,
   isAbstractType,
   isConvertible,
   isFloatType,
@@ -724,4 +726,68 @@ fn foo() {
 
   const shader_error = t.params.stage === 'constant';
   t.expectCompileResult(!shader_error, wgsl);
+});
+
+const kAbstractIntToU32Values = [
+kValue.i64.negative.min,
+BigInt(kValue.i32.negative.min) - 1n,
+BigInt(kValue.i32.negative.min),
+-1n,
+0n,
+1n,
+BigInt(kValue.i32.positive.max),
+BigInt(kValue.i32.positive.max) + 1n,
+BigInt(kValue.u32.max),
+BigInt(kValue.u32.max) + 1n,
+kValue.i64.positive.max];
+
+
+g.test('u32_abstract_int_values').
+specURL('https://www.w3.org/TR/WGSL/#u32-builtin').
+desc(
+  `
+Tests that u32(e : AbstractInt) and vector variants (splat, copy, and element-wise)
+succeed if and only if every AbstractInt component is representable as u32.
+`
+).
+params((u) =>
+u.
+combine('form', ['scalar', 'vec_splat', 'vec_copy', 'vec_elementwise']).
+expandWithParams((p) => {
+  if (p.form === 'scalar') {
+    return [{ width: 1, index: 0 }];
+  }
+  const cases = [];
+  for (const width of [2, 3, 4]) {
+    const numIndices = p.form === 'vec_splat' ? 1 : width;
+    for (let index = 0; index < numIndices; index++) {
+      cases.push({ width, index });
+    }
+  }
+  return cases;
+}).
+beginSubcases().
+combine('value', kAbstractIntToU32Values)
+).
+fn((t) => {
+  const { form, width, index, value } = t.params;
+  const valWgsl = abstractInt(value).wgsl();
+  const components = [...Array(width).keys()].map((i) => i === index ? valWgsl : '0').join(', ');
+  let expr;
+  switch (form) {
+    case 'scalar':
+      expr = `u32(${valWgsl})`;
+      break;
+    case 'vec_splat':
+      expr = `vec${width}<u32>(${valWgsl})`;
+      break;
+    case 'vec_copy':
+      expr = `vec${width}<u32>(vec${width}(${components}))`;
+      break;
+    case 'vec_elementwise':
+      expr = `vec${width}<u32>(${components})`;
+      break;
+  }
+  const valid = value >= BigInt(kValue.u32.min) && value <= BigInt(kValue.u32.max);
+  t.expectCompileResult(valid, `const x = ${expr};`);
 });
