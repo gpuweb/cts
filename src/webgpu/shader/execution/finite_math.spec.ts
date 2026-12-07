@@ -723,15 +723,15 @@ g.test('out_of_bounds_workgroup_read')
 
     const fill = `
 const kWorkgroupSize = ${kWorkgroupSize};
-const kNumData = ${kNumWorkgroups} * 4;
+const kNumFillData = ${kNumWorkgroups} * 4;
 
 @group(0) @binding(0) var<storage, read_write> scratch : array<u32>;
-var<workgroup> arr : array<u32, kNumData>;
+var<workgroup> arr : array<u32, kNumFillData>;
 
 @compute @workgroup_size(kWorkgroupSize)
 fn fill(@builtin(local_invocation_index) lid : u32,
         @builtin(workgroup_id) wgid : vec3u) {
-  for (var k = lid; k < kNumData; k += kWorkgroupSize) {
+  for (var k = lid; k < kNumFillData; k += kWorkgroupSize) {
     arr[k] = ${kSentinel};
   }
   workgroupBarrier();
