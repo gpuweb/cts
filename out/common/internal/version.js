@@ -1,3 +1,3 @@
 // AUTO-GENERATED - DO NOT EDIT. See tools/gen_version.
 
-export const version = '4792fd6239ab9200597398577629ba54da1429ac';
+export const version = '23bb85ac01face0ca961c4f0739c9a54d59ced06';
