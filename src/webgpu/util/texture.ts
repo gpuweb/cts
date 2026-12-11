@@ -9,6 +9,7 @@ import {
 } from '../format_info.js';
 import { GPUTestBase } from '../gpu_test.js';
 
+import { align } from './math.js';
 import { getTextureCopyLayout } from './texture/layout.js';
 import { TexelView } from './texture/texel_view.js';
 import { reifyExtent3D, reifyOrigin3D } from './unions.js';
@@ -488,20 +489,24 @@ function getCopyBufferToTextureViaRenderCode(
     `;
 
   let dataFormat: GPUTextureFormat;
+  let dataSampleType: GPUTextureSampleType;
   switch (storageType) {
     case 'f32':
       dataFormat = 'r32float';
+      dataSampleType = 'unfilterable-float';
       break;
     case 'i32':
       dataFormat = 'r32sint';
+      dataSampleType = 'sint';
       break;
     case 'u32':
       dataFormat = 'r32uint';
+      dataSampleType = 'uint';
       break;
     default:
       unreachable();
   }
-  return { code, dataFormat };
+  return { code, dataFormat, dataSampleType };
 }
 
 const s_copyBufferToTextureViaRenderPipelines = new WeakMap<
@@ -535,9 +540,37 @@ function copyBufferToTextureViaRender(
   const resourcesToDestroy: (GPUTexture | GPUBuffer)[] = [];
 
   const { device } = t;
+  if (copySize.depthOrArrayLayers === 0) {
+    return resourcesToDestroy;
+  }
+
+  const kUniformSize = 5 * 4;
+  const uniformStride = align(kUniformSize, device.limits.minUniformBufferOffsetAlignment);
+  assert(uniformStride % 4 === 0);
+  const uniformStrideInU32 = uniformStride / 4;
+  const info = getBlockInfoForTextureFormat(sourceFormat);
+  const uniformData = new Uint32Array(uniformStrideInU32 * copySize.depthOrArrayLayers);
+  for (let l = 0; l < copySize.depthOrArrayLayers; ++l) {
+    const offset =
+      (source.offset ?? 0) + (source.bytesPerRow ?? 0) * (source.rowsPerImage ?? 0) * l;
+    const base = l * uniformStrideInU32;
+    uniformData[base + 0] = copySize.height; // numTexelRows: u32
+    uniformData[base + 1] = source.bytesPerRow!; // bytesPerRow: u32
+    uniformData[base + 2] = info.bytesPerBlock!; // bytesPerSample: u32
+    uniformData[base + 3] = dest.texture.sampleCount; // sampleCount: u32
+    uniformData[base + 4] = offset; // offset: u32
+  }
+  const uniformBuffer = t.createBufferTracked({
+    label: 'copyBufferToTextureViaRender:uniformBuffer',
+    size: uniformData.byteLength,
+    usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM,
+  });
+  device.queue.writeBuffer(uniformBuffer, 0, uniformData);
+  resourcesToDestroy.push(uniformBuffer);
+
   const numBlits = discardWithStencil ? 8 : 1;
   for (let blitCount = 0; blitCount < numBlits; ++blitCount) {
-    const { code, dataFormat } = getCopyBufferToTextureViaRenderCode(
+    const { code, dataFormat, dataSampleType } = getCopyBufferToTextureViaRenderCode(
       sourceFormat,
       dest.texture.format,
       dest.aspect
@@ -558,9 +591,32 @@ function copyBufferToTextureViaRender(
     let pipeline = pipelines.get(id);
     if (!pipeline) {
       const module = device.createShaderModule({ code });
+      const bindGroupLayout = device.createBindGroupLayout({
+        entries: [
+          {
+            binding: 0,
+            visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+            buffer: {
+              type: 'uniform',
+              hasDynamicOffset: true,
+              minBindingSize: kUniformSize,
+            },
+          },
+          {
+            binding: 1,
+            visibility: GPUShaderStage.FRAGMENT,
+            texture: {
+              sampleType: dataSampleType,
+            },
+          },
+        ],
+      });
+      const layout = device.createPipelineLayout({
+        bindGroupLayouts: [bindGroupLayout],
+      });
       pipeline = device.createRenderPipeline({
         label: `blitCopyFor-${textureFormat}`,
-        layout: 'auto',
+        layout,
         vertex: { module },
         ...(discardWithStencil
           ? {
@@ -638,6 +694,19 @@ function copyBufferToTextureViaRender(
         [pixelsInLastRow, 1]
       );
     }
+    const bindGroup = device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [
+        {
+          binding: 0,
+          resource: {
+            buffer: uniformBuffer,
+            size: kUniformSize,
+          },
+        },
+        { binding: 1, resource: srcTexture.createView() },
+      ],
+    });
     const baseMipLevel = dest.mipLevel;
     for (let l = 0; l < copySize.depthOrArrayLayers; ++l) {
       const baseArrayLayer = origin.z + l;
@@ -693,32 +762,7 @@ function copyBufferToTextureViaRender(
       );
       pass.setViewport(origin.x, origin.y, copySize.width, copySize.height, 0, 1);
       pass.setPipeline(pipeline);
-
-      const info = getBlockInfoForTextureFormat(sourceFormat);
-      const offset =
-        (source.offset ?? 0) + (source.bytesPerRow ?? 0) * (source.rowsPerImage ?? 0) * l;
-      const uniforms = new Uint32Array([
-        copySize.height, //  numTexelRows: u32,
-        source.bytesPerRow!, //  bytesPerRow: u32,
-        info.bytesPerBlock!, //  bytesPerSample: u32,
-        dest.texture.sampleCount, //  sampleCount: u32,
-        offset, //  offset: u32,
-      ]);
-
-      const uniformBuffer = t.makeBufferWithContents(
-        uniforms,
-        GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM
-      );
-      resourcesToDestroy.push(uniformBuffer);
-      const bindGroup = device.createBindGroup({
-        layout: pipeline.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: uniformBuffer } },
-          { binding: 1, resource: srcTexture.createView() },
-        ],
-      });
-
-      pass.setBindGroup(0, bindGroup);
+      pass.setBindGroup(0, bindGroup, [l * uniformStride]);
       pass.setStencilReference(0xff);
       pass.draw(4 * copySize.height * dest.texture.sampleCount, 1, 0, blitCount);
       pass.end();
