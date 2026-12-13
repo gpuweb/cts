@@ -128,6 +128,492 @@ fn main(@builtin(local_invocation_id) builtin_local_invocation_id: vec3<u32>) {
 `,
     expectedOutput: [4, 0, 0, 0], // s_output: c = 4
   },
+  shader_1d7bc64c: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_range_analysis.c',
+        line: 418,
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct S {
+    c: vec4<f32>,
+}
+
+struct StorageBuffer {
+    a: vec2<f32>,
+    c: vec4<i32>,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+var<workgroup> w: array<bool, 7>;
+
+var<private> p: S = S(vec4<f32>(1000f, -8f, 2f, 3f));
+
+fn f(v: vec4<f32>) -> vec4<f32> {
+    return select(v, vec4<f32>(10f), any((abs(v) < vec4<f32>(0.1f))) || any(abs(v) >= vec4<f32>(16777216f)));
+}
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    s_output = StorageBuffer(f(select(vec4<f32>(), f(p.c * p.c), !w[select(abs(5i) % 7i, 0i, 5i == i32(-2147483648))])).wz, vec4<i32>());
+}
+`,
+    // s_output: a = (9, 4), c = (0, 0, 0, 0) (padding bytes are 0)
+    expectedOutput: [
+      0, 0, 16, 65, 0, 0, 128, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0,
+    ],
+  },
+  shader_25efc668: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_range_analysis.c',
+        line: 330,
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct S {
+    b: f32,
+}
+
+struct StorageBuffer {
+    a: mat3x4<f32>,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+fn f(v: vec2<f32>) -> vec2<f32> {
+    return select(v, vec2<f32>(10f), any((abs(v) < vec2<f32>(0.1f))) || any(abs(v) >= vec2<f32>(16777216f)));
+}
+
+fn g(v: vec4<f32>) -> vec4<f32> {
+    return select(v, vec4<f32>(10f), any((abs(v) < vec4<f32>(0.1f))) || any(abs(v) >= vec4<f32>(16777216f)));
+}
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    s_output = StorageBuffer(mat3x4<f32>(vec4<f32>(), vec4<f32>(S(mat2x2<f32>(vec4<f32>(1f, 1f, 1f, 1f).yx, f(f(-vec4<f32>().wz) * g(sign(g(-vec4<f32>(6f)))).zx))[select(abs(5i) % 2i, 0i, 5i == i32(-2147483648))].x).b), vec4<f32>()));
+}
+`,
+    // s_output: a = ((0, 0, 0, 0), (-10, -10, -10, -10), (0, 0, 0, 0))
+    expectedOutput: [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 193, 0, 0, 32, 193, 0, 0, 32, 193,
+      0, 0, 32, 193, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+  },
+  shader_40360bd4: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_constant_expressions.c',
+        line: 21099,
+        generatedFrom: 'src/compiler/nir/nir_constant_expressions.py',
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct StorageBuffer {
+    a: vec3<i32>,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+var<private> LOOP_COUNTERS: array<u32, 1>;
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    loop {
+        if (LOOP_COUNTERS[0u] >= 1u) {
+            break;
+        }
+        (LOOP_COUNTERS)[0u] = LOOP_COUNTERS[0u] + 1u;
+        return;
+    }
+    s_output = StorageBuffer(vec3<i32>(5i));
+}
+`,
+    // s_output: a = (0, 0, 0) (padding bytes are 0)
+    expectedOutput: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+  shader_5681cc31: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_constant_expressions.c',
+        line: 50885,
+        generatedFrom: 'src/compiler/nir/nir_constant_expressions.py',
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct S {
+    a: i32,
+}
+
+struct StorageBuffer {
+    a: vec4<i32>,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+var<private> v: S;
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    s_output = StorageBuffer(vec4<i32>(select(vec4<i32>(), vec4<i32>(2i, 7i, v.a, 5i) | vec4<i32>(7i), true).wzw.x));
+}
+`,
+    expectedOutput: [7, 0, 0, 0, 7, 0, 0, 0, 7, 0, 0, 0, 7, 0, 0, 0], // s_output: a = (7, 7, 7, 7)
+  },
+  shader_5abbd6a4: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_range_analysis.c',
+        line: 327,
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct S {
+    b: f32,
+}
+
+struct StorageBuffer {
+    a: mat3x2<f32>,
+    b: mat2x4<f32>,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+fn f(v: f32) -> f32 {
+    return select(v, f32(10f), any((abs(v) < f32(0.1f))) || any(abs(v) >= f32(16777216f)));
+}
+
+fn h(v: vec3<f32>) -> vec3<f32> {
+    return select(v, vec3<f32>(10f), any((abs(v) < vec3<f32>(0.1f))) || any(abs(v) >= vec3<f32>(16777216f)));
+}
+
+fn g(v: vec2<f32>) -> vec2<f32> {
+    return select(v, vec2<f32>(10f), any((abs(v) < vec2<f32>(0.1f))) || any(abs(v) >= vec2<f32>(16777216f)));
+}
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    s_output = StorageBuffer(mat3x2<f32>(vec2<f32>(), g(h(clamp(vec3<f32>(), vec3<f32>(-9f), vec3<f32>(-6f))).xx * f(-S(f(min(mat4x2<f32>()[vec2<u32>().x % 4u].x, -5f))).b)), vec2<f32>()), mat2x4<f32>());
+}
+`,
+    // s_output: a = ((0, 0), (-30, -30), (0, 0)),
+    // b = ((0, 0, 0, 0), (0, 0, 0, 0)) (padding bytes are 0)
+    expectedOutput: [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 240, 193, 0, 0, 240, 193, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0,
+    ],
+  },
+  shader_5d4e50cc: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_constant_expressions.c',
+        line: 48527,
+        generatedFrom: 'src/compiler/nir/nir_constant_expressions.py',
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct S {
+    a: vec4<i32>,
+}
+
+struct StorageBuffer {
+    a: vec2<i32>,
+    c: vec2<i32>,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+var<workgroup> v: S;
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    ((v).a).x = 2i;
+    (v).a = abs(select(vec4<i32>(), v.a, true));
+    s_output = StorageBuffer(vec2<i32>(), vec2<i32>(v.a.x));
+}
+`,
+    // s_output: a = (0, 0), c = (2, 2)
+    expectedOutput: [0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0],
+  },
+  shader_7fd1ec1a: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_split_vars.c',
+        line: 1098,
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct StorageBuffer {
+    b: f32,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+fn h(v: vec4<f32>) -> vec4<f32> {
+    return select(v, vec4<f32>(10f), any((abs(v) < vec4<f32>(0.1f))) || any(abs(v) >= vec4<f32>(16777216f)));
+}
+
+fn g(v: vec3<f32>) -> vec3<f32> {
+    return select(v, vec3<f32>(10f), any((abs(v) < vec3<f32>(0.1f))) || any(abs(v) >= vec3<f32>(16777216f)));
+}
+
+fn f(v: f32) -> f32 {
+    return select(v, f32(10f), any((abs(v) < f32(0.1f))) || any(abs(v) >= f32(16777216f)));
+}
+
+fn f1(index: i32, size: i32) -> i32 {
+    return select(abs(index) % size, 0i, index == i32(-2147483648));
+}
+
+@compute
+@workgroup_size(1i)
+fn main(@builtin(global_invocation_id) builtin_global_invocation_id: vec3<u32>) {
+    let t = mat3x3<f32>();
+    var r = h(step(vec4<f32>(g(ceil(t[f1(5i, 3i)])).x), vec4<f32>()));
+    switch (vec3<i32>().x) {
+        default: {
+            var q = mat4x4<f32>();
+            let r = mat4x3<f32>(vec3<f32>(), t[f1(3i, 3i)], g(trunc(vec3<f32>(q[f1(1i, 4i)].x))), t[f1(3i, 3i)]);
+        }
+    }
+    s_output = StorageBuffer(f(dot(vec4<f32>(t[builtin_global_invocation_id.x % 3u].x).xwz, vec3<f32>(1f))));
+}
+`,
+    expectedOutput: [0, 0, 32, 65], // s_output: b = 10
+  },
+  shader_8b9bbf3c: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_constant_expressions.c',
+        line: 64867,
+        generatedFrom: 'src/compiler/nir/nir_constant_expressions.py',
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct StorageBuffer {
+    b: mat3x4<f32>,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+var<workgroup> wg_atomic_u32: atomic<u32>;
+
+fn f(a: vec3<bool>) -> mat2x4<f32> {
+    return mat2x4<f32>(vec4<f32>(vec4<bool>(a.xx, true, a.x)), vec4<f32>());
+}
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    s_output = StorageBuffer(mat3x4<f32>(f(vec4<bool>(true, true, true, true).wwx)[select(abs(5i) % 2i, 0i, 5i == i32(-2147483648))], vec4<f32>(), f(vec4<bool>(true, true, true, true).wwx)[atomicLoad(&wg_atomic_u32) % 2u]));
+}
+`,
+    // s_output: b = ((0, 0, 0, 0), (0, 0, 0, 0), (1, 1, 1, 1))
+    expectedOutput: [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 128, 63, 0, 0, 128, 63, 0, 0, 128, 63, 0, 0, 128, 63,
+    ],
+  },
+  shader_8edd7c18: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_range_analysis.c',
+        line: 373,
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct S {
+    a: mat2x2<f32>,
+}
+
+struct StorageBuffer {
+    a: vec3<u32>,
+    b: mat4x2<f32>,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+fn g(v: vec3<f32>) -> vec3<f32> {
+    return select(v, vec3<f32>(10f), any((abs(v) < vec3<f32>(0.1f))) || any(abs(v) >= vec3<f32>(16777216f)));
+}
+
+fn h(index: i32, size: i32) -> i32 {
+    return select(abs(index) % size, 0i, index == i32(-2147483648));
+}
+
+fn f(v: vec2<f32>) -> vec2<f32> {
+    return select(v, vec2<f32>(10f), any((abs(v) < vec2<f32>(0.1f))) || any(abs(v) >= vec2<f32>(16777216f)));
+}
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    s_output = StorageBuffer(vec3<u32>(), mat4x2<f32>(g(-g(-vec3<f32>())).zy, vec2<f32>(), f(f(-S().a[h(5i, 2i)]) * g(-g(-vec3<f32>())).yx), vec2<f32>()));
+}
+`,
+    // s_output: a = (0, 0, 0), b = ((-10, -10), (0, 0), (-100, -100), (0, 0)) (padding bytes are 0)
+    expectedOutput: [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 193, 0, 0, 32, 193, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 200, 194, 0, 0, 200, 194, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+  },
+  shader_97896134: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_range_analysis.c',
+        line: 333,
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct S {
+    a: f32,
+}
+
+struct StorageBuffer {
+    a: u32,
+    b: mat3x4<f32>,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+var<private> v: S;
+
+var<private> w: vec2<f32>;
+
+var<workgroup> wg_atomic_u32: atomic<u32>;
+
+fn h(v: vec4<f32>) -> vec4<f32> {
+    return select(v, vec4<f32>(10f), any((abs(v) < vec4<f32>(0.1f))) || any(abs(v) >= vec4<f32>(16777216f)));
+}
+
+fn g(v: vec3<f32>) -> vec3<f32> {
+    return select(v, vec3<f32>(10f), any((abs(v) < vec3<f32>(0.1f))) || any(abs(v) >= vec3<f32>(16777216f)));
+}
+
+fn f1(index: i32, size: i32) -> i32 {
+    return select(abs(index) % size, 0i, index == i32(-2147483648));
+}
+
+fn f() -> mat2x4<f32> {
+    (w).x = g(min(vec4<f32>().wyx, mat3x3<f32>()[f1(0i, 3i)])).x;
+    return mat2x4<f32>(h(h(select(vec4<f32>(v.a), vec4<f32>(), false)) * w.x), vec4<f32>());
+}
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    s_output = StorageBuffer(3u, mat3x4<f32>(f()[f1(5i, 2i)], vec4<f32>(), f()[atomicLoad(&wg_atomic_u32) % 2u]));
+}
+`,
+    // s_output: a = 3, b = ((0, 0, 0, 0), (0, 0, 0, 0), (100, 100, 100, 100)) (padding bytes are 0)
+    expectedOutput: [
+      3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 200, 66, 0, 0, 200, 66, 0, 0, 200,
+      66, 0, 0, 200, 66,
+    ],
+  },
+  shader_9ce0702f: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_split_vars.c',
+        line: 1644,
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct StorageBuffer {
+    b: f32,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+fn f(v: f32) -> f32 {
+    return select(v, f32(10f), any((abs(v) < f32(0.1f))) || any(abs(v) >= f32(16777216f)));
+}
+
+@compute
+@workgroup_size(1i)
+fn main(@builtin(global_invocation_id) builtin_global_invocation_id: vec3<u32>) {
+    s_output = StorageBuffer(f(dot(vec4<f32>(mat3x3<f32>()[builtin_global_invocation_id.x % 3u].x).xwz, vec3<f32>(1f))));
+}
+`,
+    expectedOutput: [0, 0, 32, 65], // s_output: b = 10
+  },
+  shader_f4e6597f: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_range_analysis.c',
+        line: 1170,
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct StorageBuffer {
+    c: mat3x4<f32>,
+}
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+fn f(v: vec4<f32>) -> vec4<f32> {
+    return select(v, vec4<f32>(10f), any((abs(v) < vec4<f32>(0.1f))) || any(abs(v) >= vec4<f32>(16777216f)));
+}
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    s_output = StorageBuffer(mat3x4<f32>(vec4<f32>(), vec4<f32>(), f(round(f(-f(-vec4<f32>()))))));
+}
+`,
+    // s_output: c = ((0, 0, 0, 0), (0, 0, 0, 0), (-10, -10, -10, -10))
+    expectedOutput: [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 32, 193, 0, 0, 32, 193, 0, 0, 32, 193, 0, 0, 32, 193,
+    ],
+  },
 };
 
 g.test('no_input')

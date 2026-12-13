@@ -85,6 +85,64 @@ function runGeneratedTest(
 }
 
 const kTestData: Record<string, TestData> = {
+  shader_06fa4e75: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_opt_loop_unroll.c',
+        line: 1121,
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct UniformBuffer {
+    a: i32,
+}
+
+struct StorageBuffer {
+    a: u32,
+    b: mat3x4<f32>,
+}
+
+@group(0) @binding(0) var<uniform> u_input: UniformBuffer;
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+var<private> v: vec2<f32>;
+
+var<private> LOOP_COUNTERS: array<u32, 1>;
+
+fn g(v: vec3<f32>) -> vec3<f32> {
+    return select(v, vec3<f32>(10f), any((abs(v) < vec3<f32>(0.1f))) || any(abs(v) >= vec3<f32>(16777216f)));
+}
+
+fn f() -> mat2x4<f32> {
+    while (8i == u_input.a) {
+        if (LOOP_COUNTERS[0u] >= 1u) {
+            break;
+        }
+        (LOOP_COUNTERS)[0u] = LOOP_COUNTERS[0u] + 1u;
+        (v).x = g(min(vec4<f32>().wyx, mat3x3<f32>()[select(abs(0i) % 3i, 0i, 0i == i32(-2147483648))])).x;
+    }
+    return mat2x4<f32>();
+}
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    s_output = StorageBuffer(3u, mat3x4<f32>(f()[select(abs(5i) % 2i, 0i, 5i == i32(-2147483648))], vec4<f32>(v.x), f()[select(abs(5i) % 2i, 0i, 5i == i32(-2147483648))]));
+}
+`,
+    // u_input: a = -957446233
+    input: [167, 135, 238, 198],
+    // s_output: a = 3, b = ((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)) (padding bytes are 0)
+    expectedOutput: [
+      3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0,
+    ],
+  },
   shader_429a8325: {
     mutation: {
       mutant: {
@@ -233,6 +291,58 @@ fn main() {
     input: [5, 42, 173, 85, 165, 65, 164, 119],
     // s_output: a = (-7, -7, -7), c = 0
     expectedOutput: [0, 0, 224, 192, 0, 0, 224, 192, 0, 0, 224, 192, 0, 0, 0, 0],
+  },
+  shader_dca1ca32: {
+    mutation: {
+      mutant: {
+        component: 'mesa',
+        version: 'ba8eaab4f07e33c0b74fa92c60852cba2518bf2e',
+        file: 'src/compiler/nir/nir_range_analysis.c',
+        line: 390,
+      },
+      environment: [{ component: 'dawn', version: '9de0fd67086127228e8aa28e69616da37220cfc3' }],
+    },
+    code: `
+struct S {
+    a: vec2<f32>,
+}
+
+struct UniformBuffer {
+    a: u32,
+    b: vec3<i32>,
+    c: vec2<u32>,
+}
+
+struct StorageBuffer {
+    a: vec3<f32>,
+    c: f32,
+}
+
+@group(0) @binding(0) var<uniform> u_input: UniformBuffer;
+
+@group(0) @binding(1) var<storage, read_write> s_output: StorageBuffer;
+
+var<workgroup> v: S;
+
+fn f(v: vec4<f32>) -> vec4<f32> {
+    return select(v, vec4<f32>(10f), any((abs(v) < vec4<f32>(0.1f))) || any(abs(v) >= vec4<f32>(16777216f)));
+}
+
+@compute
+@workgroup_size(1i)
+fn main() {
+    s_output = StorageBuffer(mat4x4<f32>(f(f(saturate(vec4<f32>(v.a.x))) * -9f), vec4<f32>(), vec4<f32>(), vec4<f32>())[u_input.c.x % 4u].zzy, vec4<f32>().x);
+}
+`,
+    // u_input: a = 1437411845, b = (1060639638, 1808430725, 215561672),
+    // c = (3464213656, 1746834240) (24 bytes of padding)
+    input: [
+      5, 42, 173, 85, 165, 65, 164, 119, 166, 21, 103, 60, 20, 206, 153, 246, 150, 19, 56, 63, 133,
+      118, 202, 107, 200, 53, 217, 12, 72, 248, 152, 240, 152, 180, 123, 206, 64, 147, 30, 104, 108,
+      99, 54, 221, 241, 101, 15, 146,
+    ],
+    // s_output: a = (-90, -90, -90), c = 0
+    expectedOutput: [0, 0, 180, 194, 0, 0, 180, 194, 0, 0, 180, 194, 0, 0, 0, 0],
   },
 };
 
