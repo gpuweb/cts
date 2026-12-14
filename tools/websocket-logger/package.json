@@ -9,6 +9,6 @@
     "start": "node main.js"
   },
   "dependencies": {
-    "ws": "^8.13.0"
+    "ws": "^8.23.0"
   }
 }
