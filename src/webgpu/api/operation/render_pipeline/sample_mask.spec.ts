@@ -21,7 +21,6 @@ import { makeTestGroup } from '../../../../common/framework/test_group.js';
 import { assert, range } from '../../../../common/util/util.js';
 import { AllFeaturesMaxLimitsGPUTest } from '../../../gpu_test.js';
 import * as ttu from '../../../texture_test_utils.js';
-import { checkElementsPassPredicate, checkElementsEqual } from '../../../util/check_contents.js';
 import { Type } from '../../../util/conversion.js';
 import { TexelView } from '../../../util/texture/texel_view.js';
 
@@ -47,7 +46,8 @@ const format = 'rgba8unorm';
 // Format of depth stencil attachment
 const depthStencilFormat = 'depth24plus-stencil8';
 
-const kRenderTargetSize = 1;
+// Adreno dithers alpha-to-coverage over a 4x4 tile. See gpuweb/cts#3960.
+const kCoverageSize = 4;
 
 function hasSample(
   rasterizationMask: number,
@@ -142,7 +142,7 @@ struct Varyings {
 fn vmain(@builtin(vertex_index) VertexIndex : u32,
     @builtin(instance_index) InstanceIndex : u32) -> Varyings {
   // Standard sample locations within a pixel, where the pixel ranges from (-1,-1) to (1,1), and is
-  // centered at (0,0) (NDC - the test uses a 1x1 render target).
+  // centered at (0,0) (NDC - the test uses a 1x1 viewport).
   // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_standard_multisample_quality_levels
   var sampleCenters = array(
       // sampleCount = 1
@@ -305,7 +305,8 @@ class F extends AllFeaturesMaxLimitsGPUTest {
     rasterizationMask: number,
     pipeline: GPURenderPipeline,
     uniformBuffer: GPUBuffer,
-    colorTargetsCount: number = 1
+    colorTargetsCount: number = 1,
+    size = 1
   ): { color: GPUTexture; depthStencil: GPUTexture } {
     assert(this.sampleTexture !== undefined);
     assert(this.sampler !== undefined);
@@ -336,8 +337,8 @@ class F extends AllFeaturesMaxLimitsGPUTest {
       const renderTargetTexture = this.createTextureTracked({
         format,
         size: {
-          width: kRenderTargetSize,
-          height: kRenderTargetSize,
+          width: size,
+          height: size,
           depthOrArrayLayers: 1,
         },
         sampleCount,
@@ -352,8 +353,8 @@ class F extends AllFeaturesMaxLimitsGPUTest {
           : this.createTextureTracked({
               format,
               size: {
-                width: kRenderTargetSize,
-                height: kRenderTargetSize,
+                width: size,
+                height: size,
                 depthOrArrayLayers: 1,
               },
               sampleCount: 1,
@@ -365,8 +366,8 @@ class F extends AllFeaturesMaxLimitsGPUTest {
 
     const depthStencilTexture = this.createTextureTracked({
       size: {
-        width: kRenderTargetSize,
-        height: kRenderTargetSize,
+        width: size,
+        height: size,
       },
       format: depthStencilFormat,
       sampleCount,
@@ -399,28 +400,17 @@ class F extends AllFeaturesMaxLimitsGPUTest {
     passEncoder.setBindGroup(0, uniformBindGroup);
     passEncoder.setStencilReference(kStencilReferenceValue);
 
-    if (sampleCount === 1) {
-      if ((rasterizationMask & 1) !== 0) {
-        // draw center quad
-        passEncoder.draw(6, 1, 0, 0);
-      }
-    } else {
-      assert(sampleCount === 4);
-      if ((rasterizationMask & 1) !== 0) {
-        // draw top-left quad
-        passEncoder.draw(6, 1, 0, 1);
-      }
-      if ((rasterizationMask & 2) !== 0) {
-        // draw top-right quad
-        passEncoder.draw(6, 1, 0, 2);
-      }
-      if ((rasterizationMask & 4) !== 0) {
-        // draw bottom-left quad
-        passEncoder.draw(6, 1, 0, 3);
-      }
-      if ((rasterizationMask & 8) !== 0) {
-        // draw bottom-right quad
-        passEncoder.draw(6, 1, 0, 4);
+    // Repeat the same subpixel geometry at every pixel in the tile.
+    assert(sampleCount === 1 || sampleCount === 4);
+    for (let y = 0; y < size; ++y) {
+      for (let x = 0; x < size; ++x) {
+        passEncoder.setViewport(x, y, 1, 1, 0, 1);
+        for (let sample = 0; sample < sampleCount; ++sample) {
+          if ((rasterizationMask & (1 << sample)) !== 0) {
+            // Instance 0 draws the center quad. Instances 1-4 draw the four sample quads.
+            passEncoder.draw(6, 1, 0, sampleCount === 1 ? 0 : sample + 1);
+          }
+        }
       }
     }
     passEncoder.end();
@@ -611,23 +601,10 @@ textureLoad each sample index from the texture and write to a storage buffer to 
 g.test('alpha_to_coverage_mask')
   .desc(
     `
-Test that alpha_to_coverage_mask is working properly with the alpha output of color target[0].
-
-- for sampleCount = 4, alphaToCoverageEnabled = true and various combinations of:
-  - rasterization masks
-  - increasing alpha0 values of the color0 output including { < 0, = 0, = 1/16, = 2/16, ..., = 15/16, = 1, > 1 }
-  - alpha1 values of the color1 output = { 0, 0.5, 1.0 }.
-- test that for a single pixel in { color0, color1 } { color0, depth, stencil } output the final sample mask is applied to it, moreover:
-  - if alpha0 is 0.0 or less then alpha to coverage mask is 0x0,
-  - if alpha0 is 1.0 or greater then alpha to coverage mask is 0xFFFFFFFF,
-  - that the number of bits in the alpha to coverage mask is non-decreasing,
-  - that the computation of alpha to coverage mask doesn't depend on any other color output than color0,
-  - (not included in the spec): that once a sample is included in the alpha to coverage sample mask
-    it will be included for any alpha greater than or equal to the current value.
-
-The algorithm of producing the alpha-to-coverage mask is platform-dependent. The test draws a different color
-at each sample point. for any two alpha values (alpha and alpha') where 0 < alpha' < alpha < 1, the color values (color and color') must satisfy
-color' <= color.
+Test alpha-to-coverage using the alpha of color target 0. Vary the alpha of target 1 independently.
+Check the exact endpoints and verify that color, depth and stencil agree for each rasterized sample.
+For intermediate values the mask can vary by pixel and samples can disappear as alpha increases.
+Check proportional coverage over a 4x4 tile, allowing for samples excluded by the rasterization mask.
 `
   )
   .params(u =>
@@ -701,14 +678,16 @@ color' <= color.
         rasterizationMask,
         pipeline,
         alphaValueUniformBuffer,
-        2
+        2,
+        kCoverageSize
       );
 
       const colorBuffer = t.copy2DTextureToBufferUsingComputePass(
         Type.f32, // correspond to 'rgba8unorm' format
         4,
         color.createView(),
-        sampleCount
+        sampleCount,
+        [kCoverageSize, kCoverageSize]
       );
       const colorResult = t.readGPUBufferRangeTyped(colorBuffer, {
         type: Float32Array,
@@ -720,7 +699,8 @@ color' <= color.
         Type.f32, // correspond to 'depth24plus-stencil8' format
         1,
         depthStencil.createView({ aspect: 'depth-only' }),
-        sampleCount
+        sampleCount,
+        [kCoverageSize, kCoverageSize]
       );
       const depthResult = t.readGPUBufferRangeTyped(depthBuffer, {
         type: Float32Array,
@@ -732,7 +712,8 @@ color' <= color.
         Type.u32, // correspond to 'depth24plus-stencil8' format
         1,
         depthStencil.createView({ aspect: 'stencil-only' }),
-        sampleCount
+        sampleCount,
+        [kCoverageSize, kCoverageSize]
       );
       const stencilResult = t.readGPUBufferRangeTyped(stencilBuffer, {
         type: Uint32Array,
@@ -741,68 +722,78 @@ color' <= color.
       stencilResultPromises.push(stencilResult);
     }
 
-    const resultsArray = await Promise.all([
+    const [colors, depths, stencils] = await Promise.all([
       Promise.all(colorResultPromises),
       Promise.all(depthResultPromises),
       Promise.all(stencilResultPromises),
     ]);
 
-    const checkResults = (
-      results: { data: Float32Array | Uint32Array; cleanup(): void }[],
-      getExpectedDataFn: (
-        sampleCount: number,
-        rasterizationMask: number,
-        sampleMask: number,
-        alphaToCoverageMask: number
-      ) => Float32Array | Uint32Array,
-      // Alpha to coverage mask should be non-decreasing as the alpha value goes up
-      // Result value of color and stencil is in positive correlation to alpha
-      // Result value of depth is in negative correlation to alpha
-      positiveCorrelation: boolean
-    ) => {
-      for (let i = 0; i < results.length; i++) {
-        const result = results[i];
-        const alpha0 = alpha0ParamsArray[i];
+    for (const [i, alpha0] of alpha0ParamsArray.entries()) {
+      const color = colors[i].data;
+      const depth = depths[i].data;
+      const stencil = stencils[i].data;
+      const alpha = Math.max(0, Math.min(1, alpha0));
+      let coveredCount = 0;
+      let excludedCount = 0;
+      for (let j = 0; j < stencil.length; ++j) {
+        const sample = j % sampleCount;
+        const rasterized = (rasterizationMask & (1 << sample)) !== 0;
+        if (!rasterized) {
+          ++excludedCount;
+        }
 
-        if (alpha0 <= 0) {
-          const expected = getExpectedDataFn(sampleCount, rasterizationMask, sampleMask, 0x0);
-          const check = checkElementsEqual(result.data, expected);
-          t.expectOK(check);
-        } else if (alpha0 >= 1) {
-          const expected = getExpectedDataFn(
-            sampleCount,
-            rasterizationMask,
-            sampleMask,
-            0xffffffff
-          );
-          const check = checkElementsEqual(result.data, expected);
-          t.expectOK(check);
+        // Use stencil to identify written samples. The other attachments must agree.
+        const offset = j * 4;
+        const rgb = kColors[sample];
+        const covered = stencil[j] === kStencilReferenceValue;
+        let valid: boolean;
+        if (covered) {
+          ++coveredCount;
+          valid =
+            rasterized &&
+            alpha > 0 &&
+            depth[j] === kDepthWriteValue &&
+            color[offset] === rgb[0] / 255 &&
+            color[offset + 1] === rgb[1] / 255 &&
+            color[offset + 2] === rgb[2] / 255 &&
+            (alpha === 1
+              ? color[offset + 3] === 1
+              : Math.abs(color[offset + 3] - alpha) <= 1 / 255);
         } else {
-          assert(i > 0);
-          const prevResult = results[i - 1];
-          const check = checkElementsPassPredicate(
-            result.data,
-            (index, value) =>
-              positiveCorrelation
-                ? value >= prevResult.data[index]
-                : value <= prevResult.data[index],
-            {}
+          valid =
+            (!rasterized || alpha < 1) &&
+            stencil[j] === kStencilClearValue &&
+            depth[j] === kDepthClearValue &&
+            color[offset] === 0 &&
+            color[offset + 1] === 0 &&
+            color[offset + 2] === 0 &&
+            color[offset + 3] === 0;
+        }
+        if (!valid) {
+          const rgba = color.subarray(offset, offset + 4);
+          t.fail(
+            `alpha0=${alpha0}, pixel=${Math.floor(j / sampleCount)}, sample=${sample}, ` +
+              `rasterized=${rasterized}: color=[${rgba}], depth=${depth[j]}, stencil=${stencil[j]}`
           );
-          t.expectOK(check);
+          break;
         }
       }
 
-      for (const result of results) {
-        result.cleanup();
+      // The spec doesn't prescribe a rounding rule. Allow one sample per pixel on average
+      // for quantization. The rasterization mask can remove at most excludedCount samples.
+      if (alpha > 0 && alpha < 1) {
+        const expected = alpha * stencil.length;
+        const tolerance = stencil.length / sampleCount;
+        const min = Math.max(0, expected - tolerance - excludedCount);
+        const max = Math.min(stencil.length - excludedCount, expected + tolerance);
+        t.expect(
+          min <= coveredCount && coveredCount <= max,
+          () => `alpha0=${alpha0}: expected ${min} to ${max} covered samples, got ${coveredCount}`
+        );
       }
-    };
 
-    // Check color results
-    checkResults(resultsArray[0], getExpectedColorData, true);
-
-    // Check depth results
-    checkResults(resultsArray[1], getExpectedDepthData, false);
-
-    // Check stencil results
-    checkResults(resultsArray[2], getExpectedStencilData, true);
+      colors[i].cleanup();
+      depths[i].cleanup();
+      stencils[i].cleanup();
+    }
   });
