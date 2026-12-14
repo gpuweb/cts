@@ -27,10 +27,16 @@ where CONFIG_JSON_FILE is a JSON file in the format documented in the code of
 gen_wpt_cts_html.ts. Example:
   {
     "suite": "webgpu",
-    "out": "path/to/output/cts.https.html",
-    "outJSON": "path/to/output/webgpu_variant_list.json",
+    "out": "path/to/output",
+    "outPerFile": true,
+    "outVariantList": "path/to/output/webgpu_variant_list.json",
     "template": "path/to/template/cts.https.html",
   }
+
+When outPerFile is false, out is the aggregate HTML file path. When true, out is the output
+directory; one HTML file per spec file and configured worker prefix is generated under
+<out>/<suite>/<spec-file-path>/. It uses cts.https.html for the main thread and
+<worker>.https.html for each configured worker prefix, without generating an aggregate HTML file.
 
 Usage (advanced) (deprecated, use config file):
   tools/gen_wpt_cts_html OUTPUT_FILE TEMPLATE_FILE ARGUMENTS_PREFIXES_FILE EXPECTATIONS_FILE EXPECTATIONS_PREFIX [SUITE]
@@ -56,8 +62,12 @@ and myexpectations.txt is a file containing a list of WPT paths to suppress, e.g
 interface ConfigJSON {
   /** Test suite to generate from. */
   suite: string;
-  /** Output path for HTML file, relative to config file. */
+  /** Aggregate HTML file path, or output directory when outPerFile is true, relative to config file. */
   out: string;
+  /**
+   * Generate per-spec-file HTML files, split by worker prefix, instead of the aggregate HTML file.
+   */
+  outPerFile?: boolean;
   /** Output path for JSON file containing the "variant" list, relative to config file. */
   outVariantList?: string;
   /** Input template filename, relative to config file. */
@@ -86,6 +96,7 @@ type ArgumentsPrefixConfigJSON = string | { prefixes: string[]; filters?: string
 interface Config {
   suite: string;
   out: string;
+  outPerFile: boolean;
   outVariantList?: string;
   template: string;
   argumentsPrefixes: ArgumentsPrefixConfig[];
@@ -134,6 +145,7 @@ let config: Config;
         suite: configJSON.suite,
         out: path.resolve(jsonFileDir, configJSON.out),
         template: path.resolve(jsonFileDir, configJSON.template),
+        outPerFile: configJSON.outPerFile ?? false,
         argumentsPrefixes: configJSON.argumentsPrefixes
           ? [...reifyArgumentsPrefixesConfig(configJSON.argumentsPrefixes)]
           : [{ prefix: '?q=' }],
@@ -174,6 +186,7 @@ let config: Config;
         suite,
         out: outFile,
         template: templateFile,
+        outPerFile: false,
         argumentsPrefixes: [{ prefix: '?q=' }],
         noLongPathAssert: false,
       };
@@ -211,6 +224,7 @@ let config: Config;
 
   const loader = new DefaultTestFileLoader();
   const lines = [];
+  const perFileVariants = new Map<string, string[]>();
   const tooLongQueries = [];
   // MAINTENANCE_TODO: Doing all this work for each prefix is inefficient,
   // especially if there are no expectations.
@@ -273,6 +287,21 @@ let config: Config;
       lines.push({
         urlQueryString: prefix + query.toString(), // "?debug=0&q=..."
       });
+      if (config.outPerFile) {
+        const fileName = buildFileName(prefix);
+        const outputFile = path.join(
+          config.out,
+          query.suite,
+          ...query.filePathParts,
+          `${fileName}.https.html`
+        );
+        let variants = perFileVariants.get(outputFile);
+        if (!variants) {
+          variants = [];
+          perFileVariants.set(outputFile, variants);
+        }
+        variants.push(prefix + query.toString());
+      }
 
       variantCount++;
       filesSeen.add(new TestQueryMultiTest(query.suite, query.filePathParts, []).toString());
@@ -305,11 +334,24 @@ ${[...queryStrings.values()].join('\n')}`
     );
   }
 
-  await generateFile(lines);
+  const template = await fs.readFile(config.template, 'utf8');
+  const { result, variantList } = renderFile(lines, template);
+  if (config.outPerFile) {
+    await generatePerFileFiles(perFileVariants, template);
+  } else {
+    await fs.writeFile(config.out, result);
+  }
+  if (config.outVariantList) {
+    await fs.writeFile(config.outVariantList, JSON.stringify(variantList, undefined, 2));
+  }
 })().catch(ex => {
   console.log(ex.stack ?? ex.toString());
   process.exit(1);
 });
+
+function buildFileName(prefix: string): string {
+  return new URLSearchParams(prefix).get('worker') ?? 'cts';
+}
 
 async function loadQueryFile(
   argumentsPrefixes: ArgumentsPrefixConfig[],
@@ -344,13 +386,28 @@ async function loadQueryFile(
   return result;
 }
 
-async function generateFile(
-  lines: Array<{ urlQueryString?: string; comment?: string } | undefined>
+async function generatePerFileFiles(
+  variantsByFile: Map<string, string[]>,
+  template: string
 ): Promise<void> {
+  for (const [outputFile, variants] of variantsByFile) {
+    await fs.mkdir(path.dirname(outputFile), { recursive: true });
+    const { result } = renderFile(
+      variants.map(urlQueryString => ({ urlQueryString })),
+      template
+    );
+    await fs.writeFile(outputFile, result);
+  }
+}
+
+function renderFile(
+  lines: Array<{ urlQueryString?: string; comment?: string } | undefined>,
+  template: string
+): { result: string; variantList: string[] } {
   let result = '';
   result += '<!-- AUTO-GENERATED - DO NOT EDIT. See WebGPU CTS: tools/gen_wpt_cts_html. -->\n';
 
-  result += await fs.readFile(config.template, 'utf8');
+  result += template;
 
   const variantList = [];
   for (const line of lines) {
@@ -364,8 +421,5 @@ async function generateFile(
     result += '\n';
   }
 
-  await fs.writeFile(config.out, result);
-  if (config.outVariantList) {
-    await fs.writeFile(config.outVariantList, JSON.stringify(variantList, undefined, 2));
-  }
+  return { result, variantList };
 }
