@@ -15,14 +15,14 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           # When running a pull_request job, GitHub generates a merge commit that merges the PR
           # with the latest commit on the target branch. By default, actions/checkout shallowly
           # checks out only the merge commit. We want to fetch the two parent commits as well.
           fetch-depth: 2
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '16.x'
       - run: npm ci
@@ -71,7 +71,7 @@ jobs:
             echo '```'
           ) > pr-comment-body.txt
       - name: Upload pr-comment-body.txt
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pr-comment-body.txt
           path: pr-comment-body.txt
