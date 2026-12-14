@@ -25,13 +25,13 @@ startLocation = 0)
     // test value                        : ${interStageShaderVariables}
     // maxInterStageShaderVariables     : ${device.limits.maxInterStageShaderVariables}
     // num variables in vertex shader : ${vertexOutputVariables}${
-  pointList ? ' + point-list' : ''
-  }${
+  pointList ? ' + point-list' : ''}${
+
   clipDistances > 0 ?
   ` + ${align(clipDistances, 4) / 4} (clip_distances[${clipDistances}])` :
-  ''
-  }
-    // maxInterStageVariables:           : ${maxVertexOutputVariables}
+  ''}
+    // maxInterStageVariables:           : ${
+  maxVertexOutputVariables}
     // num used inter stage variables    : ${vertexOutputVariables}
     // vertex output start location      : ${startLocation}
 
@@ -43,11 +43,11 @@ startLocation = 0)
       ${
   clipDistances > 0 ?
   `@builtin(clip_distances) clipDistances: array<f32, ${clipDistances}>,` :
-  ''
-  }
+  ''}
     }
     struct FSIn {
-      ${varyings}
+      ${
+  varyings}
     }
     struct FSOut {
       @location(0) color: vec4f,

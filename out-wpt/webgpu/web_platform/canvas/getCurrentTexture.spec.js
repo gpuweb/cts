@@ -30,8 +30,8 @@ tolerance = 0.01)
         diff < tolerance,
         () =>
         `at ${i % width}x${
-        i / width
-        }, channel: ${ch}, expected: ${expected}, actual: ${actual}, <  ${tolerance}`
+        i / width}, channel: ${
+        ch}, expected: ${expected}, actual: ${actual}, <  ${tolerance}`
       );
     });
   }

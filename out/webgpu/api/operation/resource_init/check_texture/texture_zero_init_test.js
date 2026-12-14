@@ -33,7 +33,7 @@ import {
 
 export let UninitializeMethod = /*#__PURE__*/function (UninitializeMethod) {UninitializeMethod["Creation"] = "Creation";UninitializeMethod["StoreOpClear"] = "StoreOpClear";return UninitializeMethod;}({});
 
-// The texture was rendered to with GPUStoreOp "clear"
+
 
 const kUninitializeMethods = Object.keys(UninitializeMethod);
 
@@ -44,7 +44,7 @@ export let ReadMethod = /*#__PURE__*/function (ReadMethod) {ReadMethod["Sample"]
 
 
 
-// Read the texture as a storage texture
+
 
 
 // Test with these mip level counts
@@ -81,7 +81,7 @@ const kUninitializedLayerRangesToTest = {
 // unsigned normalized format, but its value is read as a float in the shader.
 export let InitializedState = /*#__PURE__*/function (InitializedState) {InitializedState[InitializedState["Canary"] = 0] = "Canary";InitializedState[InitializedState["Zero"] = 1] = "Zero";return InitializedState;}({});
 
-// We check that uninitialized subresources are in this state when read back.
+
 
 
 const initializedStateAsFloat = {

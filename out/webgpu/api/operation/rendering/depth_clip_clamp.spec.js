@@ -145,8 +145,7 @@ fn(async (t) => {
       ${
   multisampled ?
   '@group(0) @binding(0) var depthTex: texture_multisampled_2d<f32>;' :
-  '@group(0) @binding(0) var depthTex: texture_2d<f32>;'
-  }
+  '@group(0) @binding(0) var depthTex: texture_2d<f32>;'}
 
       @fragment
       fn fcheck(vf: VFCheck) -> FCheck {
@@ -154,7 +153,8 @@ fn(async (t) => {
         let outOfRange = vertZ < 0.0 || vertZ > 1.0;
         let expFragPosZ = expectedFragPosZ(vf.vertexIndex);
 
-        let writtenDepth = kDepths[vf.vertexIndex % ${kNumDepthValues}u];
+        let writtenDepth = kDepths[vf.vertexIndex % ${
+  kNumDepthValues}u];
 
         let expectedDepthWriteInput = ${writeDepth ? 'writtenDepth' : 'expFragPosZ'};
         var expectedDepthBufferValue = clamp(expectedDepthWriteInput, vpMin, vpMax);

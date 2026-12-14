@@ -223,19 +223,19 @@ struct FragOut {
   ${
   kSyntaxValidationTests[t.params.attr].add_blend_src_0 ?
   '@location(0) @blend_src(0) color0 : vec4f,' :
-  ''
-  }
+  ''}
   ${
+
   kSyntaxValidationTests[t.params.attr].add_blend_src_1 ?
   '@location(0) @blend_src(1) color1 : vec4f,' :
-  ''
-  }
+  ''}
 }
 
 @fragment fn main() -> FragOut {
   var output : FragOut;
   output.blend = vec4f(1.0, 0.0, 0.0, 1.0);
-  ${kSyntaxValidationTests[t.params.attr].add_blend_src_0 ? 'output.color0 = output.blend;' : ''}
+  ${
+  kSyntaxValidationTests[t.params.attr].add_blend_src_0 ? 'output.color0 = output.blend;' : ''}
   ${kSyntaxValidationTests[t.params.attr].add_blend_src_1 ? 'output.color1 = output.blend;' : ''}
   return output;
 }`;
@@ -555,9 +555,9 @@ ${
   `@fragment fn main() -> @location(0) vec4f {
   return vec4f();
 }` :
-  ''
-  }
+  ''}
 `;
+
   t.expectCompileResult(kUsageValidationTests[t.params.attr].pass, code);
 });
 

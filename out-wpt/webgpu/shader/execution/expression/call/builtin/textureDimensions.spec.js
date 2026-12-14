@@ -248,10 +248,10 @@ values)
 fn getValue() -> ${outputType} {
   ${decl}
   return ${
-  levelArg !== undefined ? `textureDimensions(${tex}, ${levelArg})` : `textureDimensions(${tex})`
-  };
+  levelArg !== undefined ? `textureDimensions(${tex}, ${levelArg})` : `textureDimensions(${tex})`};
 }
 `;
+
   executeTextureQueryAndExpectResult(t, stage, wgsl, texture, viewDescriptor, values.expected);
 }
 

@@ -57,8 +57,8 @@ function stringifyFilter(_k, v) {
     assert(
       isPlainObject(v),
       `value must be a plain object but it appears to be a '${
-      Object.getPrototypeOf(v).constructor.name
-      }`
+      Object.getPrototypeOf(v).constructor.name}`
+
     );
   }
   assert(typeof v !== 'function', `${v} can not be a function`);

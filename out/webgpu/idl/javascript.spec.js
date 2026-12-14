@@ -394,8 +394,8 @@ fn((t) => {
       },
       {
         message: `instanceof ${type}.${getter} = value ${
-        isSettable ? 'does not throw' : 'throws'
-        }`
+        isSettable ? 'does not throw' : 'throws'}`
+
       }
     );
   }

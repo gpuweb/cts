@@ -255,10 +255,10 @@ fn((t) => {
                     vec2<f32>( 0.0,  0.0),
                     vec2<f32>( 0.0, -2.0),
                     vec2<f32>( 2.0,  0.0));
-                `
-          }
+                `}
                 return vec4<f32>(pos[VertexIndex], 0.0, 1.0);
               }`
+
         }),
         entryPoint: 'main'
       },

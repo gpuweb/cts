@@ -368,13 +368,13 @@ struct Outputs {
 ${
   t.params.address_space === 'private' || t.params.address_space === 'workgroup' ?
   `var<${t.params.address_space}> v : ${vecType};` :
-  ''
-  }
+  ''}
 
 @compute @workgroup_size(1)
 fn main() {
 
-  ${t.params.address_space === 'function' ? `var v : ${vecType};` : ''}
+  ${
+  t.params.address_space === 'function' ? `var v : ${vecType};` : ''}
   ${var_ref} = ${vecType}(${initialValues});
   ${lhs} = ${new_rhs};
 
@@ -383,10 +383,10 @@ fn main() {
     ${
   elemType === 'bool' ?
   `outputs.data[i] = u32(${var_ref}[i]);` :
-  `outputs.data[i] = ${var_ref}[i];`
-  }
+  `outputs.data[i] = ${var_ref}[i];`}
   }
 }`;
+
   runSwizzleAssignmentTest(t, elemType, expected, wgsl);
 });
 
@@ -516,13 +516,13 @@ struct Outputs {
 ${
   t.params.address_space === 'private' || t.params.address_space === 'workgroup' ?
   `var<${t.params.address_space}> v : ${vecType};` :
-  ''
-  }
+  ''}
 
 @compute @workgroup_size(1)
 fn main() {
 
-  ${t.params.address_space === 'function' ? `var v : ${vecType};` : ''}
+  ${
+  t.params.address_space === 'function' ? `var v : ${vecType};` : ''}
   ${var_ref} = ${vecType}(${initialValues});
   ${lhs} ${op} ${new_rhs};
 
@@ -669,12 +669,12 @@ struct Outputs {
 ${
   address_space === 'private' || address_space === 'workgroup' ?
   `var<${address_space}> v : ${vecType};` :
-  ''
-  }
+  ''}
 
 @compute @workgroup_size(1)
 fn main() {
-  ${indexDecl}
+  ${
+  indexDecl}
   ${address_space === 'function' ? `var v : ${vecType};` : ''}
   ${var_ref} = ${vecType}(${initialValues});
   ${lhs} = ${rhsValue};

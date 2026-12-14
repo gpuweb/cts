@@ -212,10 +212,10 @@ fn main(
 
   if (id == 0) {
     metadata[0] = ${t.params.op === 'subgroupMin' ? 'min' : 'max'}(input[${t.params.idx1}], input[${
-  t.params.idx2
-  }]);
+  t.params.idx2}]);
   }
 }`;
+
 
   const inputData = generateTypedInputs(type);
   let uintsPerOutput = 1;

@@ -222,11 +222,11 @@ fn fsMain(@builtin(position) pos : vec4f) -> @location(0) vec2u {
   let idx = atomicAdd(&atomicIndex, 1);
   output[idx] = pos.xy;
   ` :
-  ''
-  }
+  ''}
   return vec2u(1);
 }
 `;
+
 
   // No storage writes occur.
   const dataChecker = (a) => {
@@ -295,10 +295,10 @@ fn fsMain(@builtin(position) pos : vec4f) -> @location(0) vec2u {
   `
   return vec2(u32(pos.x), u32(pos.y));
 
-  `
-  }
+  `}
 }
 `;
+
 
   // Only the the upper left quadrant is kept.
   const dataChecker = (a) => {
@@ -411,10 +411,10 @@ fn fsMain(@builtin(position) pos : vec4f) -> @location(0) vec2u {
   ` :
   `
   return vec2u(u32(pos.x), u32(pos.y));
-  `
-  }
+  `}
 }
 `;
+
 
   // Only the upper right and bottom left quadrants are kept.
   const dataChecker = (a) => {
@@ -512,11 +512,11 @@ fn fsMain(@builtin(position) pos : vec4f) -> @location(0) vec2u {
   let idx = atomicAdd(&atomicIndex, 1);
   output[idx] = pos.xy;
   ` :
-  ''
-  }
+  ''}
   return vec2u(1);
 }
 `;
+
 
   // No storage writes occur.
   const dataChecker = (a) => {
@@ -588,11 +588,11 @@ fn fsMain(@builtin(position) pos : vec4f) -> @location(0) vec2u {
   let idx = atomicAdd(&atomicIndex, 1);
   output[idx] = pos.xy;
   ` :
-  ''
-  }
+  ''}
   return vec2u(1);
 }
 `;
+
 
   // No storage writes occur.
   const dataChecker = (a) => {
@@ -656,11 +656,11 @@ fn fsMain(@builtin(position) pos : vec4f) -> @location(0) vec2u {
   let idx = atomicAdd(&atomicIndex, 1);
   output[idx] = pos.xy;
   ` :
-  ''
-  }
+  ''}
   return vec2u(1);
 }
 `;
+
 
   // No storage writes occur.
   const dataChecker = (a) => {
@@ -736,10 +736,10 @@ fn fsMain(@builtin(position) pos : vec4f) -> @location(0) vec2u {
     ` :
   `
   return bitcast<vec2u>(vec2f(dx, dy));
-    `
-  }
+    `}
 }
 `;
+
 
   // One pixel per quad is discarded. The derivatives values are always the same +/- 3.
   const dataChecker = (a) => {

@@ -570,8 +570,8 @@ t,
 })
 {
   const interpolate = `${interpolationType}${
-  interpolationSampling ? `, ${interpolationSampling}` : ''
-  }`;
+  interpolationSampling ? `, ${interpolationSampling}` : ''}`;
+
   const module = t.device.createShaderModule({
     code: `
       struct Uniforms {

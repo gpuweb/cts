@@ -148,8 +148,8 @@ fn((t) => {
   const enable = declTy.requiresF16() || valueTy.requiresF16() ? 'enable f16;' : '';
   const decl = `vec${t.params.decl_size}<${t.params.decl_type}>`;
   const ctor = `vec${t.params.decl_size}${
-  isAbstractType(declTy) ? '' : `<${t.params.decl_type}>`
-  }`;
+  isAbstractType(declTy) ? '' : `<${t.params.decl_type}>`}`;
+
   const code = `${enable}
     const x ${isAbstractType(declTy) ? '' : `: ${decl}`} = ${ctor}(${valueVecTy.
   create(1).
@@ -263,26 +263,26 @@ fn((t) => {
       break;
     case 4:
       code += `const x1 ${
-      abstract ? '' : `: ${decl}`
-      } = ${call}(${v}, vec2(${v}, ${v}), ${v});\n`;
+      abstract ? '' : `: ${decl}`} = ${
+      call}(${v}, vec2(${v}, ${v}), ${v});\n`;
       code += `const x2 ${
-      abstract ? '' : `: ${decl}`
-      } = ${call}(${v}, ${v}, vec2(${v}, ${v}));\n`;
+      abstract ? '' : `: ${decl}`} = ${
+      call}(${v}, ${v}, vec2(${v}, ${v}));\n`;
       code += `const x3 ${
-      abstract ? '' : `: ${decl}`
-      } = ${call}(vec2(${v}, ${v}), ${v}, ${v});\n`;
+      abstract ? '' : `: ${decl}`} = ${
+      call}(vec2(${v}, ${v}), ${v}, ${v});\n`;
       code += `const x4 ${
-      abstract ? '' : `: ${decl}`
-      } = ${call}(vec3(${v}, ${v}, ${v}), ${v});\n`;
+      abstract ? '' : `: ${decl}`} = ${
+      call}(vec3(${v}, ${v}, ${v}), ${v});\n`;
       code += `const x5 ${
-      abstract ? '' : `: ${decl}`
-      } = ${call}(${v}, vec3(${v}, ${v}, ${v}));\n`;
+      abstract ? '' : `: ${decl}`} = ${
+      call}(${v}, vec3(${v}, ${v}, ${v}));\n`;
       break;
     case 5:
       // This case is always invalid so try a few only.
       code += `const x1 ${
-      abstract ? '' : `: ${decl}`
-      } = ${call}(${v}, vec3(${v}, ${v}), ${v});\n`;
+      abstract ? '' : `: ${decl}`} = ${
+      call}(${v}, vec3(${v}, ${v}), ${v});\n`;
       code += `const x1 ${abstract ? '' : `: ${decl}`} = ${call}(${v}, vec4(${v}}), ${v});\n`;
       break;
   }
@@ -340,8 +340,8 @@ fn((t) => {
   const enable = t1.requiresF16() || t2.requiresF16() ? 'enable f16;' : '';
   const decl = `mat${t.params.c1}x${t.params.r1}<${t.params.type1}>`;
   const call = `mat${t.params.c1}x${t.params.r1}${
-  isAbstractType(t1) ? '' : `<${t.params.type1}>`
-  }`;
+  isAbstractType(t1) ? '' : `<${t.params.type1}>`}`;
+
   const code = `${enable}
     const m ${isAbstractType(t1) ? '' : `: ${decl}`} = ${call}(${m2.create(0).wgsl()});`;
   t.expectCompileResult(t.params.c1 === t.params.c2 && t.params.r1 === t.params.r2, code);
@@ -370,8 +370,8 @@ fn((t) => {
   }
   const decl = `mat${t.params.c1}x${t.params.r1}<${t.params.type1}>`;
   const call = `mat${t.params.c1}x${t.params.r1}${
-  isAbstractType(t1) ? '' : `<${t.params.type1}>`
-  }`;
+  isAbstractType(t1) ? '' : `<${t.params.type1}>`}`;
+
   const code = `${enable}
     const m ${isAbstractType(t1) ? '' : `: ${decl}`} = ${call}(${values});`;
   const expect =
@@ -404,8 +404,8 @@ fn((t) => {
   }
   const decl = `mat${t.params.c1}x${t.params.r1}<${t.params.type1}>`;
   const call = `mat${t.params.c1}x${t.params.r1}${
-  isAbstractType(t1) ? '' : `<${t.params.type1}>`
-  }`;
+  isAbstractType(t1) ? '' : `<${t.params.type1}>`}`;
+
   const code = `${enable}
     const m ${isAbstractType(t1) ? '' : `: ${decl}`} = ${call}(${values});`;
   const expect =

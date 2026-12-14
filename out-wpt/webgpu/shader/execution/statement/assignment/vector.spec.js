@@ -244,9 +244,9 @@ ${
   v : ${storageVecType},
 };
 @group(0) @binding(2) var<storage, read_write> storage_buffer : Storage;` :
-  ''
-  }
-${args.addressSpace === 'private' ? `var<private> v : ${vecType};` : ''}
+  ''}
+${
+  args.addressSpace === 'private' ? `var<private> v : ${vecType};` : ''}
 ${args.addressSpace === 'workgroup' ? `var<workgroup> v : ${vecType};` : ''}
 
 @compute @workgroup_size(1)
@@ -257,10 +257,10 @@ fn main() {
   `storage_buffer.v = inputs.initial_vector;` :
   args.elementType === 'bool' ?
   `${varRef} = inputs.initial_vector != vec${args.width}<u32>(0u);` :
-  `${varRef} = inputs.initial_vector;`
-  }
+  `${varRef} = inputs.initial_vector;`}
 
-  ${assignmentStatement}
+  ${
+  assignmentStatement}
 
   for (var i = 0u; i < ${args.width}u; i++) {
     outputs.data[i] = ${args.elementType === 'bool' ? `u32(${varRef}[i])` : `${varRef}[i]`};
@@ -424,9 +424,9 @@ ${
   v : ${storageVecType},
 };
 @group(0) @binding(2) var<storage, read_write> storage_buffer : Storage;` :
-  ''
-  }
-${args.addressSpace === 'private' ? `var<private> v : ${vecType};` : ''}
+  ''}
+${
+  args.addressSpace === 'private' ? `var<private> v : ${vecType};` : ''}
 ${args.addressSpace === 'workgroup' ? `var<workgroup> v : ${vecType};` : ''}
 
 @compute @workgroup_size(1)
@@ -437,10 +437,10 @@ fn main() {
   `storage_buffer.v = inputs.initial_vector;` :
   args.elementType === 'bool' ?
   `${varRef} = inputs.initial_vector != vec${args.width}<u32>(0u);` :
-  `${varRef} = inputs.initial_vector;`
-  }
+  `${varRef} = inputs.initial_vector;`}
 
-  ${assignmentStatement}
+  ${
+  assignmentStatement}
 
   for (var i = 0u; i < ${args.width}u; i++) {
     outputs.data[i] = ${args.elementType === 'bool' ? `u32(${varRef}[i])` : `${varRef}[i]`};

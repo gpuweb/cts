@@ -213,7 +213,7 @@ class QueryStarterRenderBundle {
   {
     this._device = device;
     this._pass = pass;
-    const colorAttachment =
+    const colorAttachment = 
     renderPassDescriptor.colorAttachments[
     0];
     this._renderBundleEncoderDescriptor = {

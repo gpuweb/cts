@@ -420,7 +420,7 @@ runSubtree,
 parentLevel,
 onChange)
 {
-  const isLeaf = ('run' in n);
+  const isLeaf = 'run' in n;
   const div = $('<details>').addClass('nodeheader');
   const header = $('<summary>').appendTo(div);
 

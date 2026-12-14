@@ -131,8 +131,8 @@ fn main(@builtin(global_invocation_id) gid : vec3u,
   }
 
   out[gid.x] = arrayLength(${addrOf}bufferArrayView<${
-  testcase.type
-  }>(&v, offsets[gid.x], sizes[gid.x])${access});
+  testcase.type}>(&v, offsets[gid.x], sizes[gid.x])${
+  access});
 }`;
 
   runLengthTest(
@@ -224,30 +224,30 @@ ${kStructDecls}
 
 fn unsizedLength(p : ptr<${t.params.aspace}, buffer>, gidx : u32) -> u32 {
   return arrayLength(${addrOf}bufferArrayView<${
-  testcase.type
-  }>(p, offsets[gidx], sizes[gidx])${access});
+  testcase.type}>(p, offsets[gidx], sizes[gidx])${
+  access});
 }
 
 fn sizedLength(p : ptr<${t.params.aspace}, buffer<${t.params.bufferSize / 2}>>, gidx : u32) -> u32 {
   return arrayLength(${addrOf}bufferArrayView<${
-  testcase.type
-  }>(p, offsets[gidx], sizes[gidx])${access});
+  testcase.type}>(p, offsets[gidx], sizes[gidx])${
+  access});
 }
 
 fn sized_indirectLength(p : ptr<${t.params.aspace}, buffer<${
-  t.params.bufferSize / 2
-  }>>, gidx : u32) -> u32 {
+  t.params.bufferSize / 2}>>, gidx : u32) -> u32 {
   return unsizedLength(p, gidx);
 }
 
-fn sized_sized_indirectLength(p : ptr<${t.params.aspace}, buffer<${
-  t.params.bufferSize
-  }>>, gidx : u32) -> u32 {
+fn sized_sized_indirectLength(p : ptr<${
+  t.params.aspace}, buffer<${
+  t.params.bufferSize}>>, gidx : u32) -> u32 {
   return sizedLength(p, gidx);
 }
 
 override bufferSize : u32 = 0u;
-${decl}
+${
+  decl}
 @group(0) @binding(1) var<storage> offsets : array<u32>;
 @group(0) @binding(2) var<storage> sizes : array<u32>; // unused
 @group(0) @binding(3) var<storage, read_write> out : array<u32>;
@@ -315,8 +315,7 @@ ${testcase.decl ?? ''}
 
 @group(0) @binding(0)
 var<${t.params.aspace === 'uniform' ? 'uniform' : 'storage'}${
-  t.params.aspace === 'storage' ? ', read_write' : ''
-  }> in : buffer<256 * 4>;
+  t.params.aspace === 'storage' ? ', read_write' : ''}> in : buffer<256 * 4>;
 
 @group(0) @binding(1) var<storage, read_write> out : u32;
 
@@ -332,9 +331,10 @@ fn main() {
 
   workgroupBarrier();
 
-  let p = bufferArrayView<array<${testcase.type}>>(&${v}, ${
-  t.params.offset
-  }, bufferLength(&${v}) - ${t.params.offset});
+  let p = bufferArrayView<array<${
+  testcase.type}>>(&${v}, ${
+  t.params.offset}, bufferLength(&${
+  v}) - ${t.params.offset});
   out = u32((*p)[0]${testcase.access});
 }
 `;
@@ -485,8 +485,8 @@ ${enables}
 
 @group(0) @binding(0)
 var<${t.params.aspace === 'uniform' ? 'uniform' : 'storage'}${
-  t.params.aspace === 'storage' ? ', read_write' : ''
-  }> in : buffer<${bufferSize}>;
+  t.params.aspace === 'storage' ? ', read_write' : ''}> in : buffer<${
+  bufferSize}>;
 
 @group(0) @binding(1) var<storage, read_write> out : ${ty.toString()};
 
@@ -503,8 +503,8 @@ fn main() {
   workgroupBarrier();
 
   let p = bufferArrayView<array<${ty.toString()}>>(&${v}, ${
-  t.params.offset
-  }, bufferLength(&${v}) - ${t.params.offset});
+  t.params.offset}, bufferLength(&${
+  v}) - ${t.params.offset});
   out = (*p)[0];
 }
 `;
@@ -605,8 +605,8 @@ fn((t) => {
   }
 
   const call_expr = `bufferArrayView<array<${ty.toString()}>>(&${v}, ${
-  t.params.offset
-  }, bufferLength(&${v}) - ${t.params.offset})`;
+  t.params.offset}, bufferLength(&${
+  v}) - ${t.params.offset})`;
   const wgsl = `
 ${enables}
 

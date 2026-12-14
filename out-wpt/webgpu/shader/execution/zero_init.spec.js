@@ -329,8 +329,8 @@ fn(async (t) => {
         switch (type.containerType) {
           case 'array':
             return `\nfor (var i${depth} = 0u; i${depth} < ${
-            type.length
-            }u + zero; i${depth} = i${depth} + 1u) {
+            type.length}u + zero; i${
+            depth} = i${depth} + 1u) {
                 ${checkZero(`${value}[i${depth}]`, type.elementType, depth + 1)}
               }`;
           case 'struct':

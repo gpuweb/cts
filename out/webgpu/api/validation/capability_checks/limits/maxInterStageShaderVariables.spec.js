@@ -83,8 +83,8 @@ items)
   map(
     (input, i) =>
     `      @builtin(${input}) i_${i}: ${
-    kFragmentInputTypes[input]
-    },`
+    kFragmentInputTypes[input]},`
+
   ).
   join('\n');
 
@@ -97,9 +97,9 @@ items)
     // test value                        : ${testValue}
     // maxInterStageShaderVariables      : ${device.limits.maxInterStageShaderVariables}
     // num variables in vertex shader    : ${numVertexOutputVariables}${
-  items.has('point-list') ? ' + point-list' : ''
-  }
-    // num variables in fragment shader  : ${numFragmentInputVariables} + ${usedFragInputs.join(
+  items.has('point-list') ? ' + point-list' : ''}
+    // num variables in fragment shader  : ${
+  numFragmentInputVariables} + ${usedFragInputs.join(
     ' + '
   )}
     // maxInterStageVariables:           : ${maxInterStageVariables}

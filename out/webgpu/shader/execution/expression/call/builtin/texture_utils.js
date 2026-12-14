@@ -236,8 +236,8 @@ ${graphWeights(32, weights)}
   assert(
     weights[kMipLevelWeightSteps] === 1,
     `stage: ${stage}, top weight expected 1 but was ${
-    weights[kMipLevelWeightSteps]
-    }\n${showWeights()}`
+    weights[kMipLevelWeightSteps]}\n${
+    showWeights()}`
   );
 
   // Test that we don't have a mostly flat set of weights.
@@ -4957,8 +4957,8 @@ function buildBinnedCalls(calls) {
             `args.${name}${
             name === 'coords' && builtinNeedsDerivatives(prototype.builtin) ?
             ' + derivativeBase * args.derivativeMult' :
-            ''
-            }`
+            ''}`
+
           );
         }
         fields.push(`@align(16) ${name} : ${wgslTypeFor(value, type)}`);
@@ -5027,8 +5027,8 @@ function describeTextureCall(call) {
       if (name === 'coords') {
         const derivativeWGSL = builtinNeedsDerivatives(call.builtin) ?
         ` + derivativeBase * derivativeMult(${
-        call.derivativeMult ? wgslExprFor(call.derivativeMult, call.coordType) : '1'
-        })` :
+        call.derivativeMult ? wgslExprFor(call.derivativeMult, call.coordType) : '1'})` :
+
         '';
         args.push(`${name}: ${wgslExprFor(value, call.coordType)}${derivativeWGSL}`);
       } else if (name === 'derivativeMult') {
@@ -5218,8 +5218,8 @@ stage)
   'f32(v.pos.x - 0.5 - f32(v.ndx)) / f32(textureDimensions(T))' :
   dimension === '3d' ?
   'vec3f(v.pos.xy - 0.5 - vec2f(f32(v.ndx), 0), 0) / vec3f(textureDimensions(T))' :
-  '(v.pos.xy - 0.5 - vec2f(f32(v.ndx), 0)) / vec2f(textureDimensions(T))'
-  };`;
+  '(v.pos.xy - 0.5 - vec2f(f32(v.ndx), 0)) / vec2f(textureDimensions(T))'};`;
+
   const derivativeType =
   isCubeViewDimension(viewDescriptor) || dimension === '3d' ?
   'vec3f' :

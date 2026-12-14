@@ -1936,8 +1936,8 @@ fn((t) => {
   t.expect(
     objectEquals(expected, got),
     `${t.params.trait}.absoluteErrorInterval(${t.params.value}, ${
-    t.params.error
-    }) returned ${got} (${got.begin.toExponential()}, ${got.end.toExponential()}). Expected ${expected}`
+    t.params.error}) returned ${
+    got} (${got.begin.toExponential()}, ${got.end.toExponential()}). Expected ${expected}`
   );
 });
 

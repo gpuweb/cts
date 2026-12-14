@@ -63,8 +63,8 @@ flatMap((trait) =>
 [2, 3, 4].flatMap((N) =>
 [true, false].map((nonConst) => ({
   [`${trait === 'abstract' ? 'abstract_float' : trait}_vec${N}_${
-  nonConst ? 'non_const' : 'const'
-  }`]: () => {
+  nonConst ? 'non_const' : 'const'}`]:
+  () => {
     // Emit an empty array for not const abstract float, since they will never be run
     if (trait === 'abstract' && nonConst) {
       return [];

@@ -151,8 +151,8 @@ fn((t) => {
     ${type.decls ? type.decls : ''}
 
     @group(0) @binding(0) var<storage, read_write> buffer : array<${
-  type.host_type ? type.host_type : t.params.type
-  }, ${num_invocations}>;
+  type.host_type ? type.host_type : t.params.type}, ${
+  num_invocations}>;
 
     var<workgroup> wgvar : ${t.params.type};
 

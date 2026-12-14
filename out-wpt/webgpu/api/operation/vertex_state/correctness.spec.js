@@ -164,8 +164,8 @@ class VertexStateTest extends AllFeaturesMaxLimitsGPUTest {
             vsChecks += `  check(${attribComponent} == ${providedData});\n`;
           } else {
             vsChecks += `  check(floatsSimilar(${attribComponent}, ${providedData}, f32(${
-            a.floatTolerance ?? 0
-            })));\n`;
+            a.floatTolerance ?? 0})));\n`;
+
           }
         }
       }

@@ -411,8 +411,8 @@ fn((t) => {
   t.expect(
     objectEquals(got.elements, elements),
     `Matrix did not have expected elements (${JSON.stringify(elements)}), instead had (${
-    got.elements
-    })`
+    got.elements})`
+
   );
 });
 

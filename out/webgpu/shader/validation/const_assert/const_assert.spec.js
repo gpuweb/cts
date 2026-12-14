@@ -102,8 +102,8 @@ combine('rhs', keysOf(kConditionCases))
 ).
 fn((t) => {
   const expr = `(${kConditionCases[t.params.lhs].expr}) || (${
-  kConditionCases[t.params.rhs].expr
-  })`;
+  kConditionCases[t.params.rhs].expr})`;
+
   const val = kConditionCases[t.params.lhs].val || kConditionCases[t.params.rhs].val;
   t.expectCompileResult(
     true,
@@ -124,8 +124,8 @@ combine('rhs', keysOf(kConditionCases))
 ).
 fn((t) => {
   const expr = `(${kConditionCases[t.params.lhs].expr}) || (${
-  kConditionCases[t.params.rhs].expr
-  })`;
+  kConditionCases[t.params.rhs].expr})`;
+
   const val = kConditionCases[t.params.lhs].val || kConditionCases[t.params.rhs].val;
   t.expectCompileResult(
     false,
@@ -146,8 +146,8 @@ combine('rhs', keysOf(kConditionCases))
 ).
 fn((t) => {
   const expr = `(${kConditionCases[t.params.lhs].expr}) && (${
-  kConditionCases[t.params.rhs].expr
-  })`;
+  kConditionCases[t.params.rhs].expr})`;
+
   const val = kConditionCases[t.params.lhs].val && kConditionCases[t.params.rhs].val;
   t.expectCompileResult(
     true,
@@ -168,8 +168,8 @@ combine('rhs', keysOf(kConditionCases))
 ).
 fn((t) => {
   const expr = `(${kConditionCases[t.params.lhs].expr}) && (${
-  kConditionCases[t.params.rhs].expr
-  })`;
+  kConditionCases[t.params.rhs].expr})`;
+
   const val = kConditionCases[t.params.lhs].val && kConditionCases[t.params.rhs].val;
   t.expectCompileResult(
     false,

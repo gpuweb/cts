@@ -5,7 +5,7 @@ var
 State = /*#__PURE__*/function (State) {State[State["Seeking"] = 0] = "Seeking";State[State["Passing"] = 1] = "Passing";State[State["Skipping"] = 2] = "Skipping";return State;}(State || {});
 
 
-// Have already seen a passing condition; now skipping the rest
+
 
 
 // The transitions in the state space are the following preprocessor directives:

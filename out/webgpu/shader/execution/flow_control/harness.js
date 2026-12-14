@@ -259,8 +259,8 @@ ${main_wgsl.extra}
         if (expectationIndex >= expectations.length) {
           return fail(
             `outputs.data[${event}] value (${expectationIndex}) exceeds number of expectations (${
-            expectations.length
-            })\n${print_output_value()}`
+            expectations.length})\n${
+            print_output_value()}`
           );
         }
         const expectation = expectations[expectationIndex];
@@ -268,8 +268,8 @@ ${main_wgsl.extra}
           case 'not-reached':
             return fail(
               `expect_not_reached() reached at event ${event}\n${print_output_value()}\n${
-              expectation.stack
-              }`
+              expectation.stack}`
+
             );
           case 'events':
             if (expectation.counter >= expectation.values.length) {
@@ -285,8 +285,8 @@ ${main_wgsl.extra}
             if (event !== expectation.values[expectation.counter]) {
               return fail(
                 `${expect_order_err(expectation, expectation.counter)} expected event ${
-                expectation.values[expectation.counter]
-                }, got ${event}\n${print_output_value()}\n${expectation.stack}`
+                expectation.values[expectation.counter]}, got ${
+                event}\n${print_output_value()}\n${expectation.stack}`
               );
             }
 
@@ -300,8 +300,8 @@ ${main_wgsl.extra}
         if (expectation.kind === 'events' && expectation.counter !== expectation.values.length) {
           return fail(
             `${expect_order_err(expectation, expectation.counter)} event ${
-            expectation.values[expectation.counter]
-            } was not reached\n${expectation.stack}\n${print_output_value()}`
+            expectation.values[expectation.counter]} was not reached\n${
+            expectation.stack}\n${print_output_value()}`
           );
         }
       }

@@ -250,10 +250,10 @@ fn((t) => {
     code += `struct S {
         a: mat4x2<f32>,          // Align 8
         b: array<vec${
-    t.params.address_space !== 'uniform' || has_ubo_std_layout ? 2 : 4
-    }<i32>, 2>,  // Storage align 8, uniform 16
+    t.params.address_space !== 'uniform' || has_ubo_std_layout ? 2 : 4}<i32>, 2>,  // Storage align 8, uniform 16
       }
       `;
+
   }
 
   // Alignment value listed in the spec
@@ -281,9 +281,9 @@ fn((t) => {
   t.params.decl === 'var' && (
   t.params.address_space === 'uniform' || t.params.address_space === 'storage') ?
   '@group(0) @binding(0)' :
-  ''
-  }
-    ${decl} a : MyStruct${init};`;
+  ''}
+    ${
+  decl} a : MyStruct${init};`;
 
   const func_decl = t.params.address_space === 'function' ? `${decl} a : MyStruct${init};` : '';
 

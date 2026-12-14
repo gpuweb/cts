@@ -419,11 +419,11 @@ async function main() {
       `${imgLink(testScreenshotName, 'actual')}
                   ${imgLink(refScreenshotName, 'ref')}
                   ${imgLink(diffName, 'diff')}` :
-      ``
-      }
+      ``}
         </div>
         <hr>
       `;
+
     }).
     join('\n')}
   </body>

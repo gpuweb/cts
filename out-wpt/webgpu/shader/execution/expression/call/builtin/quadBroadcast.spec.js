@@ -213,8 +213,8 @@ filter)
     for (let j = 0; j < 4; j++) {
       if (output[quad[j]] !== output[quad[broadcast]]) {
         return new Error(`Incorrect result for quad: base invocation = ${
-        quad[broadcast]
-        }, invocation = ${quad[j]}
+        quad[broadcast]}, invocation = ${
+        quad[j]}
 - expected: ${output[quad[broadcast]]}
 -      got: ${output[quad[j]]}`);
       }

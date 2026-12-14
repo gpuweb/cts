@@ -604,10 +604,10 @@ fn((t) => {
       }
 
     @fragment
-    fn main2() {`
-  }
+    fn main2() {`}
       _ = b;
     }`;
+
 
   const collision =
   t.params.a_group === t.params.b_group && t.params.a_binding === t.params.b_binding;

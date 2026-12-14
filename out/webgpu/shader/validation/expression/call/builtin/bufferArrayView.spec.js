@@ -124,8 +124,8 @@ var<workgroup> override_workgroup : buffer<o>;
 @compute @workgroup_size(1)
 fn main() {
   let p : ptr<${aspace}, array<u32>${access}> = bufferArrayView<array<u32>>(${
-  t.params.ptr ? '&' : ''
-  }${t.params.type}, 0, 128);
+  t.params.ptr ? '&' : ''}${
+  t.params.type}, 0, 128);
 }`;
 
   t.expectCompileResult(t.params.ptr, wgsl);

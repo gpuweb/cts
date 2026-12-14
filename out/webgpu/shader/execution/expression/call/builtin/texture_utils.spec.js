@@ -208,8 +208,8 @@ ${graphWeights(32, weights)}
   t.expect(
     weights[kNumMixSteps] === 1,
     `stage: ${stage}, ${builtin}, top weight expected 1 but was ${
-    weights[kNumMixSteps]
-    }\n${showWeights()}`
+    weights[kNumMixSteps]}\n${
+    showWeights()}`
   );
 
   const dx = 1 / kNumMixSteps;
@@ -232,8 +232,8 @@ ${graphWeights(32, weights)}
     assert(
       slope <= 2,
       `stage: ${stage}, ${builtin}, slope from weight[${i}] to weight[${
-      i + 1
-      }] is > 2.\n${showWeights()}`
+      i + 1}] is > 2.\n${
+      showWeights()}`
     );
   }
 

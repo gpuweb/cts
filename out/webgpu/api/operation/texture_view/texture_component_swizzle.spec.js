@@ -368,10 +368,10 @@ ${sampledColors.map((c, i) => `${i % 2}, ${i / 2 | 0}, ${JSON.stringify(c)}`).jo
     t.debug(
       () => `\
   swizzle: ${swizzle}, channel: ${channel}, ${
-      compare === 'always' ? '' : `compare: ${depthRef} is ${compare} than Texel`
-      }
+      compare === 'always' ? '' : `compare: ${depthRef} is ${compare} than Texel`}
   readColors:
-${readColors.
+${
+      readColors.
       map((c, i) => `${i % 2}, ${i / 2 | 0}, ${JSON.stringify(c)} ${kGatherComponentOrder[i]}`).
       join('\n')}
   swizzledColors:
@@ -548,8 +548,8 @@ ${testData.
   t.debug(
     () =>
     `texcoords: ${[...asF32]}  tx = ${tx}, ty = ${ty}, size: ${texture.width}, ${
-    texture.height
-    }`
+    texture.height}`
+
   );
   t.device.queue.writeBuffer(uniformBuffer, 0, new Uint32Array(uniformValues));
 
