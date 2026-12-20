@@ -163,9 +163,11 @@ function createShaderModule(t: GPUTest, format: GPUTextureFormat, attachmentCoun
         // -1,-1   1,-1
 
         let pos = array(
-            // Triangle is slightly extended so its edge doesn't cut through pixel centers.
-            vec2f(-1.0, 1.01),
-            vec2f(1.01, -1.0),
+            // Triangle is extended so its edge lies halfway between the diagonal's pixel
+            // centers and the next ones in a 4x4 target. That keeps the margin above one
+            // 1/16 pixel step (the minimum subpixel precision) down to a 1x1 target.
+            vec2f(-1.0, 1.25),
+            vec2f(1.25, -1.0),
             vec2f(-1.0, -1.0),
         );
         return vec4f(pos[VertexIndex], 0.0, 1.0);
