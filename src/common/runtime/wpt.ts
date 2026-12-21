@@ -1,5 +1,6 @@
 // Implements the wpt-embedded test runner (see also: wpt/cts.https.html).
 
+import { setCrossOriginHost } from '../framework/resources.js';
 import { globalTestConfig } from '../framework/test_config.js';
 import { DefaultTestFileLoader } from '../internal/file_loader.js';
 import { prettyPrintLog } from '../internal/logging/log_message.js';
@@ -21,6 +22,10 @@ declare function promise_test(f: (t: WptTestObject) => Promise<void>, name: stri
 declare function done(): void;
 declare function assert_unreached(description: string): void;
 
+// From WPT's /common/get-host-info.sub.js, which wptserve fills in with the hosts and ports it
+// serves.
+declare function get_host_info(): { REMOTE_ORIGIN: string };
+
 declare const loadWebGPUExpectations: Promise<unknown> | undefined;
 declare const shouldWebGPUCTSFailOnWarnings: Promise<boolean> | undefined;
 
@@ -29,6 +34,12 @@ setup({
   // called implicitly when the page is finished loading.
   explicit_done: true,
 });
+
+// Load cross-origin resources from another of wptserve's hosts, rather than from the internet.
+// Some harnesses forbid non-local network access.
+if (typeof get_host_info === 'function') {
+  setCrossOriginHost(get_host_info().REMOTE_ORIGIN);
+}
 
 void (async () => {
   const workerString = optionWorkerMode('worker');
