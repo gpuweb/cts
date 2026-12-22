@@ -180,7 +180,7 @@ if (queries.length === 0) {
   usage(0);
 }
 
-(async () => {
+export const done = (async () => {
   const loader = new DefaultTestFileLoader();
   const rawExpectations = await (loadWebGPUExpectations ?? []);
   const queryCases = [];
