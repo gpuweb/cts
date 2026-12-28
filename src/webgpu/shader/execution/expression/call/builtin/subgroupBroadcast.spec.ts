@@ -108,7 +108,7 @@ g.test('data_types')
   .fn(async t => {
     const wgSize = [4, 1, 1];
     const type = kDataTypes[t.params.type];
-    t.skipIfDeviceDoesNotHaveFeature('subgroups' as GPUFeatureName);
+    t.skipIfDeviceDoesNotHaveFeature('subgroups');
     if (type.requiresF16()) {
       t.skipIfDeviceDoesNotHaveFeature('shader-f16');
     }
@@ -174,7 +174,7 @@ g.test('workgroup_uniform_load')
       .combine('first', [false, true] as const)
   )
   .fn(t => {
-    t.skipIfDeviceDoesNotHaveFeature('subgroups' as GPUFeatureName);
+    t.skipIfDeviceDoesNotHaveFeature('subgroups');
     // Compatibility mode has lower workgroup limits.
     const wgThreads = t.params.wgSize[0] * t.params.wgSize[1] * t.params.wgSize[2];
     const {
@@ -368,7 +368,7 @@ g.test('compute,all_active')
       .combine('id', [0, 1, 2, 3, 7, 13, 25, 46] as const)
   )
   .fn(async t => {
-    t.skipIfDeviceDoesNotHaveFeature('subgroups' as GPUFeatureName);
+    t.skipIfDeviceDoesNotHaveFeature('subgroups');
     const wgThreads = t.params.wgSize[0] * t.params.wgSize[1] * t.params.wgSize[2];
 
     const broadcast =
@@ -459,15 +459,12 @@ g.test('compute,split')
       .combine('wgSize', kWGSizes)
   )
   .fn(async t => {
-    t.skipIfDeviceDoesNotHaveFeature('subgroups' as GPUFeatureName);
+    t.skipIfDeviceDoesNotHaveFeature('subgroups');
     const testcase = kPredicateCases[t.params.predicate];
     const wgThreads = t.params.wgSize[0] * t.params.wgSize[1] * t.params.wgSize[2];
 
-    interface SubgroupProperties extends GPUAdapterInfo {
-      subgroupMinSize: number;
-      subgroupMaxSize: number;
-    }
-    const { subgroupMinSize, subgroupMaxSize } = t.device.adapterInfo as SubgroupProperties;
+    const subgroupMinSize = t.device.adapterInfo.subgroupMinSize!;
+    const subgroupMaxSize = t.device.adapterInfo.subgroupMaxSize!;
     for (let size = subgroupMinSize; size <= subgroupMaxSize; size *= 2) {
       t.skipIf(!testcase.filter(t.params.id, size), 'Skipping potential undefined behavior');
     }
@@ -543,7 +540,7 @@ g.test('broadcastFirst,split')
     u.combine('predicate', keysOf(kPredicateCases)).beginSubcases().combine('wgSize', kWGSizes)
   )
   .fn(async t => {
-    t.skipIfDeviceDoesNotHaveFeature('subgroups' as GPUFeatureName);
+    t.skipIfDeviceDoesNotHaveFeature('subgroups');
     const testcase = kPredicateCases[t.params.predicate];
     const wgThreads = t.params.wgSize[0] * t.params.wgSize[1] * t.params.wgSize[2];
 
@@ -630,7 +627,7 @@ function checkFragment(
       const res = data[offset];
 
       let bound = inBounds.get(res) ?? true;
-      bound = bound && row < height - 1 && col < height - 1;
+      bound = bound && row < height - 1 && col < width - 1;
       inBounds.set(res, bound);
     }
   }
@@ -671,12 +668,13 @@ function checkFragment(
     const id = Number(key);
     const ok = Boolean(value);
     if (ok) {
-      const size = sizes.get(id) ?? 0;
-      const seen = sizes.get(id) ?? 0;
-      if (size < seen) {
+      // Groups whose broadcasting invocation was not found have indeterminate results.
+      const size = sizes.get(id);
+      const numSeen = seen.get(id) ?? 0;
+      if (size !== undefined && size < numSeen) {
         return new Error(`Unexpected number of invocations for subgroup ${id}
 - expected: ${size}
--      got: ${seen}`);
+-      got: ${numSeen}`);
       }
     }
   }
@@ -694,12 +692,9 @@ g.test('fragment')
       .combineWithParams([{ format: 'rgba32uint' }] as const)
   )
   .fn(async t => {
-    t.skipIfDeviceDoesNotHaveFeature('subgroups' as GPUFeatureName);
+    t.skipIfDeviceDoesNotHaveFeature('subgroups');
     const innerTexels = (t.params.size[0] - 1) * (t.params.size[1] - 1);
-    interface SubgroupProperties extends GPUAdapterInfo {
-      subgroupMaxSize: number;
-    }
-    const { subgroupMaxSize } = t.device.adapterInfo as SubgroupProperties;
+    const subgroupMaxSize = t.device.adapterInfo.subgroupMaxSize!;
     t.skipIf(innerTexels < subgroupMaxSize, 'Too few texels to be reliable');
 
     const broadcast =
