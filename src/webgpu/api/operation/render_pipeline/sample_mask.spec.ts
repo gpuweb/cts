@@ -759,9 +759,9 @@ Check proportional coverage over a 4x4 tile, allowing for samples excluded by th
             rasterized &&
             alpha > 0 &&
             depth[j] === kDepthWriteValue &&
-            color[offset] === rgb[0] / 255 &&
-            color[offset + 1] === rgb[1] / 255 &&
-            color[offset + 2] === rgb[2] / 255 &&
+            Math.round(color[offset] * 255) === rgb[0] &&
+            Math.round(color[offset + 1] * 255) === rgb[1] &&
+            Math.round(color[offset + 2] * 255) === rgb[2] &&
             (alpha === 1
               ? color[offset + 3] === 1
               : Math.abs(color[offset + 3] - alpha) <= 1 / 255);
