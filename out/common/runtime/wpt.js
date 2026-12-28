@@ -1,7 +1,8 @@
 /**
 * AUTO-GENERATED - DO NOT EDIT. Source: https://github.com/gpuweb/cts
 **/ // Implements the wpt-embedded test runner (see also: wpt/cts.https.html).
-import { globalTestConfig } from '../framework/test_config.js';import { DefaultTestFileLoader } from '../internal/file_loader.js';
+import { setCrossOriginHost } from '../framework/resources.js';import { globalTestConfig } from '../framework/test_config.js';
+import { DefaultTestFileLoader } from '../internal/file_loader.js';
 import { prettyPrintLog } from '../internal/logging/log_message.js';
 import { Logger } from '../internal/logging/logger.js';
 import { parseQuery } from '../internal/query/parseQuery.js';
@@ -21,6 +22,10 @@ import { TestDedicatedWorker, TestServiceWorker, TestSharedWorker } from './help
 
 
 
+// From WPT's /common/get-host-info.sub.js, which wptserve fills in with the hosts and ports it
+// serves.
+
+
 
 
 
@@ -29,6 +34,12 @@ setup({
   // called implicitly when the page is finished loading.
   explicit_done: true
 });
+
+// Load cross-origin resources from another of wptserve's hosts, rather than from the internet.
+// Some harnesses forbid non-local network access.
+if (typeof get_host_info === 'function') {
+  setCrossOriginHost(get_host_info().REMOTE_ORIGIN);
+}
 
 void (async () => {
   const workerString = optionWorkerMode('worker');
