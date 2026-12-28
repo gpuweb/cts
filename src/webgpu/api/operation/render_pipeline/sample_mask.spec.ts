@@ -605,6 +605,11 @@ Test alpha-to-coverage using the alpha of color target 0. Vary the alpha of targ
 Check the exact endpoints and verify that color, depth and stencil agree for each rasterized sample.
 For intermediate values the mask can vary by pixel and samples can disappear as alpha increases.
 Check proportional coverage over a 4x4 tile, allowing for samples excluded by the rasterization mask.
+
+- for sampleCount = 4, alphaToCoverageEnabled = true and all combinations of:
+  - all 16 rasterization masks, with flat and interpolated texture coordinates
+  - alpha0 values below 0, 0 to 1 in steps of 1/16, and above 1
+  - alpha1 values of 0, 0.5 and 1
 `
   )
   .params(u =>
