@@ -77,10 +77,12 @@ g.test('pass_end_invalid_order')
 
     const passes = [firstPass, secondPass];
     for (const index of endPasses) {
-      const validEnd = (index === 0 && !firstPassEnd) || (index === 1 && firstPassEnd);
+      // Ending a pass twice is an immediate error. Beginning a pass while another one is open only
+      // invalidates the command encoder, so that error is deferred until finish().
+      const alreadyEnded = index === 0 && firstPassEnd;
       t.expectValidationError(() => {
         passes[index].end();
-      }, !validEnd);
+      }, alreadyEnded);
     }
 
     const validFinish = firstPassEnd && endPasses.includes(1);

@@ -278,9 +278,7 @@ g.test('render_pass_commands')
     Test that functions of GPURenderPassEncoder generate a validation error if the encoder or the
     pass is already finished.
 
-    TODO(https://github.com/gpuweb/gpuweb/issues/5207): Resolve whether the error condition
-    \`finishBeforeCommand !== 'no'\` is correct, or should be changed to
-    \`finishBeforeCommand === 'encoder'\`.
+    If only the pass has ended, the error is deferred until the command encoder is finished.
   `
   )
   .params(u =>
@@ -439,7 +437,13 @@ g.test('render_pass_commands')
         default:
           unreachable();
       }
-    }, finishBeforeCommand !== 'no');
+    }, finishBeforeCommand === 'encoder');
+
+    if (finishBeforeCommand === 'pass') {
+      t.expectValidationError(() => {
+        encoder.finish();
+      });
+    }
   });
 
 g.test('render_bundle_commands')
@@ -562,9 +566,7 @@ g.test('compute_pass_commands')
     Test that functions of GPUComputePassEncoder generate a validation error if the encoder or the
     pass is already finished.
 
-    TODO(https://github.com/gpuweb/gpuweb/issues/5207): Resolve whether the error condition
-    \`finishBeforeCommand !== 'no'\` is correct, or should be changed to
-    \`finishBeforeCommand === 'encoder'\`.
+    If only the pass has ended, the error is deferred until the command encoder is finished.
   `
   )
   .params(u =>
@@ -647,5 +649,11 @@ g.test('compute_pass_commands')
         default:
           unreachable();
       }
-    }, finishBeforeCommand !== 'no');
+    }, finishBeforeCommand === 'encoder');
+
+    if (finishBeforeCommand === 'pass') {
+      t.expectValidationError(() => {
+        encoder.finish();
+      });
+    }
   });
