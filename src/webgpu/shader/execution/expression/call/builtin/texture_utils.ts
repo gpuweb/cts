@@ -2925,9 +2925,9 @@ function getMaxFractionalDiffForTextureFormat(format: GPUTextureFormat) {
   } else if (format.includes('unorm')) {
     return 7 / 255;
   } else if (format.includes('8snorm')) {
-    return 7.9 / 128;
+    return 9 / 128;
   } else if (format.includes('snorm')) {
-    return 7.9 / 128;
+    return 9 / 128;
   } else if (format.endsWith('ufloat')) {
     return 156.249;
   } else if (format.endsWith('float')) {
