@@ -740,6 +740,7 @@ Check proportional coverage over a 4x4 tile, allowing for samples excluded by th
       const alpha = Math.max(0, Math.min(1, alpha0));
       let coveredCount = 0;
       let excludedCount = 0;
+      let allValid = true;
       for (let j = 0; j < stencil.length; ++j) {
         const sample = j % sampleCount;
         const rasterized = (rasterizationMask & (1 << sample)) !== 0;
@@ -775,6 +776,7 @@ Check proportional coverage over a 4x4 tile, allowing for samples excluded by th
             color[offset + 3] === 0;
         }
         if (!valid) {
+          allValid = false;
           const rgba = color.subarray(offset, offset + 4);
           t.fail(
             `alpha0=${alpha0}, pixel=${Math.floor(j / sampleCount)}, sample=${sample}, ` +
@@ -786,7 +788,8 @@ Check proportional coverage over a 4x4 tile, allowing for samples excluded by th
 
       // The spec doesn't prescribe a rounding rule. Allow one sample per pixel on average
       // for quantization. The rasterization mask can remove at most excludedCount samples.
-      if (alpha > 0 && alpha < 1) {
+      // Skip this after a failure above, since the counts are then incomplete.
+      if (allValid && alpha > 0 && alpha < 1) {
         const expected = alpha * stencil.length;
         const tolerance = stencil.length / sampleCount;
         const min = Math.max(0, expected - tolerance - excludedCount);
