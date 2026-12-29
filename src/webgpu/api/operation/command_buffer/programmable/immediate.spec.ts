@@ -17,7 +17,9 @@ import { AllFeaturesMaxLimitsGPUTest } from '../../../../gpu_test.js';
 import { HostSharableTypes, kVectorContainerTypes, ScalarType } from '../../../../shader/types.js';
 import {
   kProgrammableEncoderTypes,
+  kRenderEncodeTypes,
   ProgrammableEncoderType,
+  RenderEncodeType,
 } from '../../../../util/command_buffer_maker.js';
 import { align } from '../../../../util/math.js';
 
@@ -34,11 +36,21 @@ interface DrawOptions {
 }
 
 const kIndirectExecutionParams = kUnitCaseParamsBuilder
-  .combine('encoderType', kProgrammableEncoderTypes)
-  .expand('stage', p =>
-    p.encoderType === 'compute pass' ? (['compute'] as const) : (['vertex', 'fragment'] as const)
-  )
-  .expand('indexed', p => (p.encoderType === 'compute pass' ? [false] : [false, true]));
+  .combine('stage', ['compute', 'vertex', 'fragment'] as const)
+  .expandWithParams(function* (p): Generator<{
+    encoderType?: RenderEncodeType;
+    indexed?: boolean;
+  }> {
+    if (p.stage === 'compute') {
+      yield {};
+    } else {
+      for (const encoderType of kRenderEncodeTypes) {
+        for (const indexed of [false, true]) {
+          yield { encoderType, indexed };
+        }
+      }
+    }
+  });
 
 const kBundleExecutionParams = kUnitCaseParamsBuilder
   .combine('drawType', ['direct', 'indexed', 'indirect', 'indexed-indirect'] as const)
@@ -137,25 +149,8 @@ function createPipeline(
         immediateSize,
       });
 
-    let vertexCode = `
-      @group(0) @binding(0) var<uniform> outIndex: u32;
-
-      @vertex fn vs_main(@builtin(vertex_index) vertexIndex: u32) -> @builtin(position) vec4f {
-        // Map outIndex to pixel centers in a ${renderTargetWidth}x1 render target.
-        let x = (f32(outIndex + vertexIndex) + 0.5) / f32(${renderTargetWidth}) * 2.0 - 1.0;
-        return vec4f(x, 0.0, 0.0, 1.0);
-      }
-    `;
-
-    let fragmentCode = `
-      ${wgslDecl}
-      @group(0) @binding(0) var<uniform> outIndex: u32;
-
-      @fragment fn fs_main() -> @location(0) vec4u {
-        return ${fragmentReturnExpr};
-      }
-    `;
-
+    let vertexCode: string;
+    let fragmentCode: string;
     if (immediateStage === 'vertex') {
       vertexCode = `
         ${wgslDecl}
@@ -172,6 +167,24 @@ function createPipeline(
       fragmentCode = `
         @fragment fn fs_main(@location(0) @interpolate(flat, either) value: vec4u) -> @location(0) vec4u {
           return value;
+        }
+      `;
+    } else {
+      vertexCode = `
+        @group(0) @binding(0) var<uniform> outIndex: u32;
+
+        @vertex fn vs_main(@builtin(vertex_index) vertexIndex: u32) -> @builtin(position) vec4f {
+          // Map outIndex to pixel centers in a ${renderTargetWidth}x1 render target.
+          let x = (f32(outIndex + vertexIndex) + 0.5) / f32(${renderTargetWidth}) * 2.0 - 1.0;
+          return vec4f(x, 0.0, 0.0, 1.0);
+        }
+      `;
+      fragmentCode = `
+        ${wgslDecl}
+        @group(0) @binding(0) var<uniform> outIndex: u32;
+
+        @fragment fn fs_main() -> @location(0) vec4u {
+          return ${fragmentReturnExpr};
         }
       `;
     }
@@ -194,49 +207,57 @@ function createPipeline(
 
 /** Issue a direct, indirect, or indexed command. */
 function dispatchOrDraw(
-  encoderType: ProgrammableEncoderType,
   encoder: GPUComputePassEncoder | GPURenderPassEncoder | GPURenderBundleEncoder,
   { indirectBuffer, indirectOffset = 0, indexBuffer }: DrawOptions = {}
 ) {
-  if (encoderType === 'compute pass') {
-    const pass = encoder as GPUComputePassEncoder;
+  if (encoder instanceof GPUComputePassEncoder) {
     if (indirectBuffer) {
-      pass.dispatchWorkgroupsIndirect(indirectBuffer, indirectOffset);
+      encoder.dispatchWorkgroupsIndirect(indirectBuffer, indirectOffset);
     } else {
-      pass.dispatchWorkgroups(1);
+      encoder.dispatchWorkgroups(1);
     }
   } else {
-    const pass = encoder as GPURenderPassEncoder | GPURenderBundleEncoder;
     if (indexBuffer) {
-      pass.setIndexBuffer(indexBuffer, 'uint32');
+      encoder.setIndexBuffer(indexBuffer, 'uint32');
     }
     if (indirectBuffer) {
       if (indexBuffer) {
-        pass.drawIndexedIndirect(indirectBuffer, indirectOffset);
+        encoder.drawIndexedIndirect(indirectBuffer, indirectOffset);
       } else {
-        pass.drawIndirect(indirectBuffer, indirectOffset);
+        encoder.drawIndirect(indirectBuffer, indirectOffset);
       }
     } else if (indexBuffer) {
-      pass.drawIndexed(1);
+      encoder.drawIndexed(1);
     } else {
-      pass.draw(1);
+      encoder.draw(1);
     }
   }
 }
 
-/** Create one nonempty indirect command and its index buffer, when indexed. */
-function createIndirectDrawOptions(
+/** Create indirect and/or index buffers for a single dispatch or draw command. */
+function createDrawOptions(
   t: AllFeaturesMaxLimitsGPUTest,
   encoderType: ProgrammableEncoderType,
-  indexed: boolean,
-  indirectOffset: number = 0
+  {
+    indirect = false,
+    indexed = false,
+    indirectOffset = 0,
+  }: {
+    indirect?: boolean;
+    indexed?: boolean;
+    indirectOffset?: number;
+  } = {}
 ): DrawOptions {
-  const args =
-    encoderType === 'compute pass' ? [1, 1, 1] : indexed ? [1, 1, 0, 0, 0] : [1, 1, 0, 0];
-  const contents = new Uint32Array(indirectOffset / 4 + args.length);
-  contents.set(args, indirectOffset / 4);
+  let indirectBuffer: GPUBuffer | undefined;
+  if (indirect) {
+    const args =
+      encoderType === 'compute pass' ? [1, 1, 1] : indexed ? [1, 1, 0, 0, 0] : [1, 1, 0, 0];
+    const contents = new Uint32Array(indirectOffset / 4 + args.length);
+    contents.set(args, indirectOffset / 4);
+    indirectBuffer = t.makeBufferWithContents(contents, GPUBufferUsage.INDIRECT);
+  }
   return {
-    indirectBuffer: t.makeBufferWithContents(contents, GPUBufferUsage.INDIRECT),
+    indirectBuffer,
     indirectOffset,
     indexBuffer: indexed
       ? t.makeBufferWithContents(new Uint32Array([0]), GPUBufferUsage.INDEX)
@@ -327,16 +348,15 @@ function encodeForPassType(
 }
 
 function setPipeline(
-  encoderType: ProgrammableEncoderType,
   encoder: GPUComputePassEncoder | GPURenderPassEncoder | GPURenderBundleEncoder,
   pipeline: GPURenderPipeline | GPUComputePipeline
 ) {
-  if (encoderType === 'compute pass') {
-    (encoder as GPUComputePassEncoder).setPipeline(pipeline as GPUComputePipeline);
+  if (encoder instanceof GPUComputePassEncoder) {
+    assert(pipeline instanceof GPUComputePipeline);
+    encoder.setPipeline(pipeline);
   } else {
-    (encoder as GPURenderPassEncoder | GPURenderBundleEncoder).setPipeline(
-      pipeline as GPURenderPipeline
-    );
+    assert(pipeline instanceof GPURenderPipeline);
+    encoder.setPipeline(pipeline);
   }
 }
 
@@ -405,13 +425,13 @@ function runAndCheck(
 
     const commandEncoder = t.device.createCommandEncoder();
     encodeForPassType(t, encoderType, commandEncoder, encoder => {
-      setPipeline(encoderType, encoder, pipeline);
+      setPipeline(encoder, pipeline);
       if (encodeFn) {
         encodeFn(encoder, bindGroup, indexUniformBuffer);
       } else {
         encoder.setBindGroup(0, bindGroup, [0]);
         setImmediatesFn(encoder);
-        dispatchOrDraw(encoderType, encoder, drawOptions);
+        dispatchOrDraw(encoder, drawOptions);
       }
     });
 
@@ -432,13 +452,13 @@ function runAndCheck(
       encoderType,
       commandEncoder,
       encoder => {
-        setPipeline(encoderType, encoder, pipeline);
+        setPipeline(encoder, pipeline);
         if (encodeFn) {
           encodeFn(encoder, bindGroup, indexUniformBuffer);
         } else {
           encoder.setBindGroup(0, bindGroup, [0]);
           setImmediatesFn(encoder);
-          dispatchOrDraw(encoderType, encoder, drawOptions);
+          dispatchOrDraw(encoder, drawOptions);
         }
       },
       pixelWidth
@@ -595,7 +615,8 @@ g.test('indirect_execution')
       .combine('sequence', ['single', 'repeated', 'mixed', 'partial_update'] as const)
   )
   .fn(t => {
-    const { encoderType, stage, indexed, indirectOffset, sequence } = t.params;
+    const { stage, indexed, indirectOffset, sequence } = t.params;
+    const encoderType: ProgrammableEncoderType = t.params.encoderType ?? 'compute pass';
     const numDraws = sequence === 'single' ? 1 : 3;
     const pipeline = createPipeline(
       t,
@@ -614,7 +635,11 @@ g.test('indirect_execution')
       undefined,
       stage
     );
-    const drawOptions = createIndirectDrawOptions(t, encoderType, indexed, indirectOffset);
+    const drawOptions = createDrawOptions(t, encoderType, {
+      indirect: true,
+      indexed,
+      indirectOffset,
+    });
     const initial = [25, 128, 240, 255];
     const subsequent = sequence === 'partial_update' ? [25, 42, 43, 255] : initial;
     const expected = sequence === 'single' ? initial : [...initial, ...subsequent, ...subsequent];
@@ -642,7 +667,6 @@ g.test('indirect_execution')
                   }
                   const direct = sequence === 'mixed' && commandIndex !== 1;
                   dispatchOrDraw(
-                    encoderType,
                     encoder,
                     direct ? { indexBuffer: drawOptions.indexBuffer } : drawOptions
                   );
@@ -684,17 +708,17 @@ g.test('update_data')
         // Step 1: Full set [1, 2, 3, 4]
         enc.setBindGroup(0, bindGroup, [0]);
         enc.setImmediates(0, new Uint32Array([1, 2, 3, 4]));
-        dispatchOrDraw(encoderType, enc);
+        dispatchOrDraw(enc);
 
         // Step 2: Full update [5, 6, 7, 8]
         enc.setBindGroup(0, bindGroup, [256]);
         enc.setImmediates(0, new Uint32Array([5, 6, 7, 8]));
-        dispatchOrDraw(encoderType, enc);
+        dispatchOrDraw(enc);
 
         // Step 3: Partial update offset 4 bytes (index 1) with [9, 10] -> [5, 9, 10, 8]
         enc.setBindGroup(0, bindGroup, [512]);
         enc.setImmediates(4, new Uint32Array([9, 10]));
-        dispatchOrDraw(encoderType, enc);
+        dispatchOrDraw(enc);
       },
     });
   });
@@ -822,14 +846,14 @@ g.test('pipeline_switch')
       const commandEncoder = t.device.createCommandEncoder();
       encodeForPassType(t, encoderType, commandEncoder, enc => {
         // Only set bind group once between bind group compatible pipelines.
-        setPipeline(encoderType, enc, pipelineA);
+        setPipeline(enc, pipelineA);
         enc.setBindGroup(0, bindGroup, [0]);
         enc.setImmediates(0, new Uint32Array([1, 2, 3, 4]));
 
         // Switch to Pipeline B without re-setting the bind group.
-        setPipeline(encoderType, enc, pipelineB);
+        setPipeline(enc, pipelineB);
         enc.setImmediates(0, immDataB, undefined, immDataSizeB);
-        dispatchOrDraw(encoderType, enc);
+        dispatchOrDraw(enc);
       });
 
       t.device.queue.submit([commandEncoder.finish()]);
@@ -842,14 +866,14 @@ g.test('pipeline_switch')
 
       const commandEncoder = t.device.createCommandEncoder();
       const renderTarget = encodeForPassType(t, encoderType, commandEncoder, enc => {
-        setPipeline(encoderType, enc, pipelineA);
+        setPipeline(enc, pipelineA);
         enc.setBindGroup(0, bindGroup, [0]);
         enc.setImmediates(0, new Uint32Array([1, 2, 3, 4]));
 
         // Switch to Pipeline B without re-setting the bind group.
-        setPipeline(encoderType, enc, pipelineB);
+        setPipeline(enc, pipelineB);
         enc.setImmediates(0, immDataB, undefined, immDataSizeB);
-        dispatchOrDraw(encoderType, enc);
+        dispatchOrDraw(enc);
       })!;
 
       const bytesPerRow = align(kBytesPerPixel, kMinBytesPerRow);
@@ -1054,13 +1078,13 @@ g.test('typed_array_arguments')
         // Overwrite with typed array data using the parametrized offset/size.
         enc.setImmediates(0, arr, dataOffset, dataSize);
 
-        if (encoderType === 'compute pass') {
-          dispatchOrDraw(encoderType, enc);
+        if (enc instanceof GPUComputePassEncoder) {
+          dispatchOrDraw(enc);
         } else {
           // Draw 4 times, each at a different outIndex to read a different vec4.
           for (let i = 0; i < 4; i++) {
             enc.setBindGroup(0, bindGroup, [i * 256]);
-            dispatchOrDraw(encoderType, enc);
+            dispatchOrDraw(enc);
           }
         }
       },
@@ -1107,10 +1131,10 @@ g.test('render_pass_and_bundle_mix')
   .params(kBundleExecutionParams)
   .fn(t => {
     const { drawType, stage } = t.params;
-    const drawOptions = createIndirectDrawOptions(t, 'render bundle', drawType.includes('indexed'));
-    if (!drawType.includes('indirect')) {
-      drawOptions.indirectBuffer = undefined;
-    }
+    const drawOptions = createDrawOptions(t, 'render bundle', {
+      indirect: drawType.includes('indirect'),
+      indexed: drawType.includes('indexed'),
+    });
     const wgslDecl = 'var<immediate> data: vec2<u32>;';
     const fragmentReturnExpr = 'vec4u(data.x, data.y, 0, 0)';
     const renderTargetWidth = 2;
@@ -1141,7 +1165,7 @@ g.test('render_pass_and_bundle_mix')
     bundleEncoder.setPipeline(pipeline);
     bundleEncoder.setBindGroup(0, bindGroup, [0]);
     bundleEncoder.setImmediates(0, new Uint32Array([1, 10]));
-    dispatchOrDraw('render bundle', bundleEncoder, drawOptions);
+    dispatchOrDraw(bundleEncoder, drawOptions);
     const bundle = bundleEncoder.finish();
 
     const renderTargetTexture = t.createTextureTracked({
@@ -1168,7 +1192,7 @@ g.test('render_pass_and_bundle_mix')
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, bindGroup, [256]);
     pass.setImmediates(0, new Uint32Array([2, 20]));
-    dispatchOrDraw('render pass', pass, drawOptions);
+    dispatchOrDraw(pass, drawOptions);
 
     pass.end();
 
@@ -1212,10 +1236,10 @@ g.test('render_bundle_isolation')
   .params(kBundleExecutionParams)
   .fn(t => {
     const { drawType, stage } = t.params;
-    const drawOptions = createIndirectDrawOptions(t, 'render bundle', drawType.includes('indexed'));
-    if (!drawType.includes('indirect')) {
-      drawOptions.indirectBuffer = undefined;
-    }
+    const drawOptions = createDrawOptions(t, 'render bundle', {
+      indirect: drawType.includes('indirect'),
+      indexed: drawType.includes('indexed'),
+    });
     const wgslDecl = 'var<immediate> data: vec2<u32>;';
     const fragmentReturnExpr = 'vec4u(data.x, data.y, 0, 0)';
     const renderTargetWidth = 2;
@@ -1246,7 +1270,7 @@ g.test('render_bundle_isolation')
     bundleEncoderA.setPipeline(pipeline);
     bundleEncoderA.setBindGroup(0, bindGroup, [0]);
     bundleEncoderA.setImmediates(0, new Uint32Array([1, 2]));
-    dispatchOrDraw('render bundle', bundleEncoderA, drawOptions);
+    dispatchOrDraw(bundleEncoderA, drawOptions);
     const bundleA = bundleEncoderA.finish();
 
     // Bundle B: Set [3, 4], Draw (Index 1)
@@ -1256,7 +1280,7 @@ g.test('render_bundle_isolation')
     bundleEncoderB.setPipeline(pipeline);
     bundleEncoderB.setBindGroup(0, bindGroup, [256]);
     bundleEncoderB.setImmediates(0, new Uint32Array([3, 4]));
-    dispatchOrDraw('render bundle', bundleEncoderB, drawOptions);
+    dispatchOrDraw(bundleEncoderB, drawOptions);
     const bundleB = bundleEncoderB.finish();
 
     const renderTargetTexture = t.createTextureTracked({
