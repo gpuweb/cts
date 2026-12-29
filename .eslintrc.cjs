@@ -12,7 +12,7 @@ const kKnownWGSLLanguageFeatures = [
   'linear_indexing',
   'texture_formats_tier1',
   'immediate_address_space',
-  'fragment_depth',
+  'conservative_depth',
   'buffer_view',
   'unrestricted_aliasing',
   // IMPORTANT: Always add features to capability_info.ts before adding them here.
