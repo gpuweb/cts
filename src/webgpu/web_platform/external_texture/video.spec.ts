@@ -321,6 +321,107 @@ for several combinations of video format, video color spaces and dst color space
     });
   });
 
+g.test('importExternalTexture,same_frame_different_color_spaces')
+  .desc(
+    `
+Tests that importing the same HTMLVideoElement/VideoFrame with different color spaces in the same task
+gives external textures that are each sampled in the color space they were imported with. Reusing an
+external texture for the same image contents is only allowed if the color space is the same too.
+`
+  )
+  .params(u =>
+    u //
+      .combine('sourceType', ['VideoElement', 'VideoFrame'] as const)
+      .combine('dstColorSpaces', [
+        ['srgb', 'display-p3'],
+        ['display-p3', 'srgb'],
+      ] as const)
+  )
+  .fn(async t => {
+    const { sourceType, dstColorSpaces } = t.params;
+
+    if (sourceType === 'VideoFrame' && typeof VideoFrame === 'undefined') {
+      t.skip('WebCodec is not supported');
+    }
+
+    const videoName = 'four-colors-vp9-bt709.webm';
+    const videoElement = getVideoElement(t, videoName);
+
+    await startPlayingAndWaitForVideo(videoElement, async () => {
+      const source =
+        sourceType === 'VideoFrame'
+          ? await getVideoFrameFromVideoElement(t, videoElement)
+          : videoElement;
+
+      const pipeline = createExternalTextureSamplingTestPipeline(t);
+
+      // Do all of the imports before using any of them, so that they have to be usable together.
+      const draws = dstColorSpaces.map(dstColorSpace => ({
+        dstColorSpace,
+        bindGroup: createExternalTextureSamplingTestBindGroup(
+          t,
+          undefined /* checkNonStandardIsZeroCopy */,
+          source,
+          pipeline,
+          dstColorSpace
+        ),
+        colorAttachment: t.createTextureTracked({
+          format: kFormat,
+          size: { width: kWidth, height: kHeight, depthOrArrayLayers: 1 },
+          usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT,
+        }),
+      }));
+
+      const commandEncoder = t.device.createCommandEncoder();
+      for (const { bindGroup, colorAttachment } of draws) {
+        const passEncoder = commandEncoder.beginRenderPass({
+          colorAttachments: [
+            {
+              view: colorAttachment.createView(),
+              clearValue: { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
+              loadOp: 'clear',
+              storeOp: 'store',
+            },
+          ],
+        });
+        passEncoder.setPipeline(pipeline);
+        passEncoder.setBindGroup(0, bindGroup);
+        passEncoder.draw(6);
+        passEncoder.end();
+      }
+      t.device.queue.submit([commandEncoder.finish()]);
+
+      const { colorSpace: srcColorSpace, display } = kVideoInfo[videoName];
+      for (const { dstColorSpace, colorAttachment } of draws) {
+        const presentColors = kVideoExpectedColors[srcColorSpace][dstColorSpace];
+
+        // Sample a few pixels away from the edges to avoid compression artifacts.
+        ttu.expectSinglePixelComparisonsAreOkInTexture(t, { texture: colorAttachment }, [
+          // Top-left.
+          {
+            coord: { x: kWidth * 0.25, y: kHeight * 0.25 },
+            exp: convertToUnorm8(presentColors[display.topLeftColor]),
+          },
+          // Top-right.
+          {
+            coord: { x: kWidth * 0.75, y: kHeight * 0.25 },
+            exp: convertToUnorm8(presentColors[display.topRightColor]),
+          },
+          // Bottom-left.
+          {
+            coord: { x: kWidth * 0.25, y: kHeight * 0.75 },
+            exp: convertToUnorm8(presentColors[display.bottomLeftColor]),
+          },
+          // Bottom-right.
+          {
+            coord: { x: kWidth * 0.75, y: kHeight * 0.75 },
+            exp: convertToUnorm8(presentColors[display.bottomRightColor]),
+          },
+        ]);
+      }
+    });
+  });
+
 g.test('importExternalTexture,sample_non_YUV_video_frame')
   .desc(
     `
