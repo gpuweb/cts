@@ -992,7 +992,7 @@ export const kKnownWGSLLanguageFeatures = [
   'linear_indexing',
   'texture_formats_tier1',
   'immediate_address_space',
-  'fragment_depth',
+  'conservative_depth',
   'buffer_view',
   'unrestricted_aliasing',
   // This list should be kept in sync with .eslintrc.cjs.

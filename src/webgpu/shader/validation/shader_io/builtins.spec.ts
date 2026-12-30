@@ -623,7 +623,7 @@ g.test('parse_frag_depth')
     const data = kFragDepthTests[t.params.builtin];
 
     if (data.requires_feature) {
-      t.skipIfLanguageFeatureNotSupported('fragment_depth');
+      t.skipIfLanguageFeatureNotSupported('conservative_depth');
     }
 
     const code = `
@@ -632,4 +632,72 @@ fn main() -> ${data.src} f32 {
   return .5;
 }`;
     t.expectCompileResult(data.pass, code);
+  });
+
+g.test('frag_depth_mode_with_position')
+  .desc(
+    `Test that a fragment shader specifying a depth mode on @builtin(frag_depth) cannot also declare a @builtin(position) input, even when @builtin(sample_index) is also declared.`
+  )
+  .params(u =>
+    u
+      .combine('mode', ['none', 'less', 'greater'] as const)
+      .combine('positionInStruct', [false, true] as const)
+      .combine('depthInStruct', [false, true] as const)
+      .combine('withSampleIndex', [false, true] as const)
+  )
+  .fn(t => {
+    const { mode, positionInStruct, depthInStruct, withSampleIndex } = t.params;
+
+    if (mode !== 'none') {
+      t.skipIfLanguageFeatureNotSupported('conservative_depth');
+    }
+    if (withSampleIndex) {
+      t.skipIf(t.isCompatibility, 'sample_index is not supported in compatibility mode');
+    }
+
+    const depthBuiltin = mode === 'none' ? '@builtin(frag_depth)' : `@builtin(frag_depth, ${mode})`;
+    const inputDecl = positionInStruct ? `struct Input { @builtin(position) pos: vec4f }\n` : '';
+    const outputDecl = depthInStruct ? `struct Output { ${depthBuiltin} depth: f32 }\n` : '';
+    const positionParam = positionInStruct ? 'in: Input' : '@builtin(position) pos: vec4f';
+    const sampleIndexParam = withSampleIndex ? ', @builtin(sample_index) si: u32' : '';
+    const retType = depthInStruct ? 'Output' : `${depthBuiltin} f32`;
+    const retExpr = depthInStruct ? 'Output(0.5)' : '0.5';
+
+    const code = `
+${mode !== 'none' ? 'requires conservative_depth;\n' : ''}${inputDecl}${outputDecl}@fragment
+fn main(${positionParam}${sampleIndexParam}) -> ${retType} {
+  return ${retExpr};
+}`;
+    t.expectCompileResult(mode === 'none', code);
+  });
+
+g.test('frag_depth_mode_with_position_other_entry_point')
+  .desc(
+    `Test that declaring @builtin(position) in another entry point of the same shader module does not conflict with @builtin(frag_depth, less|greater).`
+  )
+  .params(u =>
+    u
+      .combine('mode', ['less', 'greater'] as const)
+      .combine('otherStage', ['vertex', 'fragment'] as const)
+  )
+  .fn(t => {
+    const { mode, otherStage } = t.params;
+
+    t.skipIfLanguageFeatureNotSupported('conservative_depth');
+
+    const otherEntryPoint =
+      otherStage === 'vertex'
+        ? `@vertex fn other() -> @builtin(position) vec4f { return vec4f(0); }`
+        : `@fragment fn other(@builtin(position) pos: vec4f) -> @location(0) vec4f { return pos; }`;
+
+    const code = `
+requires conservative_depth;
+
+${otherEntryPoint}
+
+@fragment
+fn main() -> @builtin(frag_depth, ${mode}) f32 {
+  return 0.5;
+}`;
+    t.expectCompileResult(true, code);
   });
